@@ -43,8 +43,8 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Never cache API calls
-  if (url.pathname.startsWith("/api/")) return;
+  // Never cache API calls or localhost dev HMR chunks
+  if (url.pathname.startsWith("/api/") || url.hostname === "localhost" || url.hostname === "127.0.0.1") return;
 
   if (request.mode === "navigate") {
     event.respondWith(
