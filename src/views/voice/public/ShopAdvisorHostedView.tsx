@@ -296,7 +296,9 @@ export function ShopAdvisorHostedView({ slug }: ShopAdvisorHostedViewProps) {
     }
 
     // 2. grant → redeem immediately. A used/expired grant (403) or busy line (503) gets ONE fresh grant.
-    const getSession = async (attempt: number) => {
+    const getSession = async (
+      attempt: number,
+    ): ReturnType<typeof redeemPublicShopGrant> => {
       try {
         const { grant } = await requestPublicShopGrant(slug, lang);
         return await redeemPublicShopGrant(grant, lang);
