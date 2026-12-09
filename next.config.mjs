@@ -10,8 +10,40 @@ const voiceHost = (
 const nextConfig = {
   output: "standalone",
   outputFileTracingRoot: path.resolve("."),
+  compress: true,
+  poweredByHeader: false,
+  experimental: {
+    optimizePackageImports: [
+      "lucide-react",
+      "recharts",
+      "date-fns",
+      "@ahmedashrafgaber2018/ui",
+    ],
+  },
   images: {
     unoptimized: true,
+  },
+  async headers() {
+    return [
+      {
+        source: "/(icons|fonts)/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
+      {
+        source: "/(sw.js|manifest.json)",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "no-cache, no-store, must-revalidate",
+          },
+        ],
+      },
+    ];
   },
   async rewrites() {
     // Proxy /api/* to voice-api.rgeeb.com (same-origin avoids CORS in dev & Dokploy).

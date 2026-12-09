@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { CACHE_TIMES, POLL_INTERVALS, queryKeys } from "@/lib/queryKeys";
 import {
@@ -145,6 +145,7 @@ export function useVoiceCalls(
     queryKey: queryKeys.voice.calls(query),
     queryFn: () => fetchVoiceCalls(query),
     staleTime: CACHE_TIMES.STANDARD,
+    placeholderData: keepPreviousData,
     enabled: options?.enabled ?? true,
     refetchInterval: options?.refetchInterval ?? false,
     refetchIntervalInBackground: options?.refetchIntervalInBackground ?? false,

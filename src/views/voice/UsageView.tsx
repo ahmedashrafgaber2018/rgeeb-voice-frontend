@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { useTranslation } from "react-i18next";
 import { Sparkles } from "lucide-react";
 import { Button, Skeleton } from "@ahmedashrafgaber2018/ui";
@@ -10,12 +11,16 @@ import { UsagePeriodPicker } from "@/components/voice/UsagePeriodPicker";
 import { UpgradeDialog } from "@/components/voice/UpgradeDialog";
 import { ScheduledDowngradeBanner } from "@/components/voice/usage/ScheduledDowngradeBanner";
 import { CurrentPlanCard } from "@/components/voice/usage/CurrentPlanCard";
-import { DailyUsageChart } from "@/components/voice/usage/DailyUsageChart";
 import { UsageBreakdownGrid } from "@/components/voice/usage/UsageBreakdownGrid";
 import { VoiceSettingsForm } from "@/components/voice/usage/VoiceSettingsForm";
 import { useVoiceUsage, useVoiceTenant, useVoiceMutations } from "@/services/voice/queries";
 import { useVoicePermission } from "@/hooks/useVoicePermission";
 import type { VoiceUsagePeriod } from "@/types/voice";
+
+const DailyUsageChart = dynamic(
+  () => import("@/components/voice/usage/DailyUsageChart").then((m) => m.DailyUsageChart),
+  { ssr: false, loading: () => <Skeleton className="h-80 w-full rounded-2xl" /> },
+);
 
 export function UsageView() {
   const { t } = useTranslation();

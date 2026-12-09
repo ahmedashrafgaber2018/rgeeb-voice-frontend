@@ -30,7 +30,7 @@ import {
   useCan,
   useDebounce,
 } from "@ahmedashrafgaber2018/ui";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -73,6 +73,7 @@ export default function AdminTenantsPage() {
         page,
         per_page: 15,
       }),
+    placeholderData: keepPreviousData,
   });
 
   const createMutation = useMutation({

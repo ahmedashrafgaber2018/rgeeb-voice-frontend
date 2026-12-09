@@ -1,10 +1,15 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import { useTranslation } from "react-i18next";
-import { BarChartComponent } from "@/components/charts/Charts";
 import { Sparkles, MessageSquare } from "lucide-react";
-import { cn } from "@ahmedashrafgaber2018/ui";
+import { Skeleton, cn } from "@ahmedashrafgaber2018/ui";
+
+const BarChartComponent = dynamic(
+  () => import("@/components/charts/Charts").then((m) => m.BarChartComponent),
+  { ssr: false, loading: () => <Skeleton className="h-56 w-full rounded-xl" /> },
+);
 
 export interface TopIntentsCardProps {
   intents: Array<{ intent: string; count: number }>;

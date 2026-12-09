@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { queryKeys } from "@/lib/queryKeys";
+import { CACHE_TIMES, queryKeys } from "@/lib/queryKeys";
 import { isShopNotFound } from "@/lib/voice/shopAdvisor";
 import {
   confirmShopImport,
@@ -46,7 +46,7 @@ export function useShopAdvisor(options?: { enabled?: boolean }) {
       }
     },
     enabled: options?.enabled ?? true,
-    staleTime: 30_000,
+    staleTime: CACHE_TIMES.STANDARD,
     retry: (count, err) => !isShopNotFound(err) && count < 1,
   });
 }
@@ -56,7 +56,7 @@ export function useShopCatalog(options?: { enabled?: boolean }) {
     queryKey: queryKeys.voice.shopCatalog(),
     queryFn: fetchShopCatalog,
     enabled: options?.enabled ?? true,
-    staleTime: 30_000,
+    staleTime: CACHE_TIMES.STANDARD,
   });
 }
 
@@ -66,7 +66,7 @@ export function useShopProducts(query: ShopProductsQuery, options?: { enabled?: 
     queryFn: () => fetchShopProducts(query),
     enabled: options?.enabled ?? true,
     placeholderData: keepPreviousData,
-    staleTime: 15_000,
+    staleTime: CACHE_TIMES.LIVE_MONITOR,
   });
 }
 
@@ -75,7 +75,8 @@ export function useShopAnalytics(query: ShopAnalyticsQuery, options?: { enabled?
     queryKey: queryKeys.voice.shopAnalytics(query),
     queryFn: () => fetchShopAnalytics(query),
     enabled: options?.enabled ?? true,
-    staleTime: 60_000,
+    placeholderData: keepPreviousData,
+    staleTime: CACHE_TIMES.STANDARD,
   });
 }
 

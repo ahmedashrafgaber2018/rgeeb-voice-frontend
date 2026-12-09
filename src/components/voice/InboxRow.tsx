@@ -43,7 +43,7 @@ export interface InboxRowProps {
   isFocused?: boolean;
 }
 
-export function InboxRow({
+export const InboxRow = React.memo(function InboxRow({
   call,
   isSelected,
   onToggleSelect,
@@ -295,4 +295,4 @@ export function InboxRow({
       </div>
     </div>
   );
-}
+});

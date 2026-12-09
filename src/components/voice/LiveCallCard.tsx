@@ -23,7 +23,7 @@ export interface LiveCallCardProps {
   onTakeover: () => void;
 }
 
-export function LiveCallCard({
+export const LiveCallCard = React.memo(function LiveCallCard({
   call,
   isSelected,
   agentState,
@@ -176,4 +176,4 @@ export function LiveCallCard({
       </div>
     </Card>
   );
-}
+});
