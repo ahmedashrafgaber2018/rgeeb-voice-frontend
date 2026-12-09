@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { downloadCsvFile } from "@ahmedashrafgaber2018/ui";
 import { InboxCallDrawer } from "@/components/voice/InboxCallDrawer";
 import { assigneeName } from "@/components/voice/AssigneeSelect";
 import { InboxHeader } from "@/components/voice/inbox/InboxHeader";
@@ -47,18 +48,6 @@ function loadPrefs(): PersistedInboxPrefs | null {
   } catch {
     return null;
   }
-}
-
-function downloadCsv(filename: string, csv: string) {
-  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
 }
 
 export function InboxView() {
@@ -239,7 +228,7 @@ export function InboxView() {
     const rows = onlySelected ? displayedList.filter((c) => selectedIds.has(c.id)) : displayedList;
     if (rows.length === 0) return;
     const csv = inboxToCsv(rows, (id) => assigneeName(id, assignees) ?? "");
-    downloadCsv(`voice-followups-${activeTab}-${new Date().toISOString().slice(0, 10)}.csv`, csv);
+    downloadCsvFile(`voice-followups-${activeTab}-${new Date().toISOString().slice(0, 10)}.csv`, csv);
   };
 
   useInboxShortcuts({

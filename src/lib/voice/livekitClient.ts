@@ -99,7 +99,7 @@ function classifyConnectError(err: unknown): SupervisorError {
   return new SupervisorError("connect_failed", message || "connect_failed");
 }
 
-function isMicDenied(err: unknown): boolean {
+export function isMicDenied(err: unknown): boolean {
   const e = err as { name?: string; message?: string };
   return (
     e?.name === "NotAllowedError" ||

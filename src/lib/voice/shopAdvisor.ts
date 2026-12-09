@@ -3,6 +3,7 @@
  * price validation, option-name normalisation and error classification. Unit-tested in
  * `__tests__/lib/voice/shopAdvisor.test.ts`.
  */
+import { normalizeDigits } from "@ahmedashrafgaber2018/ui";
 import { voiceDayEnd, voiceDayStart } from "@/lib/voice/format";
 
 // ── Slug ────────────────────────────────────────────────────────────────────
@@ -132,11 +133,7 @@ const MAX_INTEGER_DIGITS = 9;
 
 /** Arabic-Indic / Persian digits and the Arabic decimal separator → ASCII. */
 export function toAsciiDigits(value: string): string {
-  return value
-    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
-    .replace(/[\u06f0-\u06f9]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
-    .replace(/\u066b/g, ".")
-    .replace(/,/g, "");
+  return normalizeDigits(value).replace(/\u066b/g, ".").replace(/,/g, "");
 }
 
 export function validateShopPrice(raw: string, decimals: number): ShopPriceError | null {

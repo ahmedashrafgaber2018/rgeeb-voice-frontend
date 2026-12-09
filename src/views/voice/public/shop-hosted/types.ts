@@ -1,3 +1,5 @@
+import { formatTimer } from "@ahmedashrafgaber2018/ui";
+
 export type Lang = "ar" | "en";
 
 export type Phase =
@@ -15,9 +17,7 @@ export function browserLang(): Lang {
 }
 
 export function formatClock(totalSeconds: number): string {
-  const s = Math.max(0, Math.floor(totalSeconds));
-  const m = Math.floor(s / 60);
-  return `${m}:${String(s % 60).padStart(2, "0")}`;
+  return formatTimer(totalSeconds, false);
 }
 
 export function isSafeWebUrl(url?: string | null): boolean {

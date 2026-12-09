@@ -2,8 +2,11 @@
  * Pure helpers for the Voice Follow-up Inbox: priority, age, filtering, sorting,
  * KPIs and CSV export. No React / DOM dependencies so they are trivially testable.
  */
+import { escapeCsvCell, initialsOf } from "@ahmedashrafgaber2018/ui";
 import type { VoiceCallRow } from "@/types/voice";
 import { voiceLocale } from "@/lib/voice/format";
+
+export { initialsOf };
 
 export type InboxPriority = "urgent" | "high" | "normal";
 export type InboxSentimentFilter = "all" | "negative" | "neutral" | "positive";
@@ -208,23 +211,6 @@ export function formatRelativeAge(
   return rtf.format(Math.round(diffSec / 86400), "day");
 }
 
-/** Initials for an avatar fallback (supports Arabic names). */
-export function initialsOf(name: string | null | undefined): string {
-  if (!name) return "?";
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "?";
-  const first = Array.from(parts[0])[0] ?? "";
-  const last = parts.length > 1 ? (Array.from(parts[parts.length - 1])[0] ?? "") : "";
-  return (first + last).toUpperCase();
-}
-
-function csvCell(value: unknown): string {
-  let s = value === null || value === undefined ? "" : String(value);
-  // Neutralise spreadsheet formula injection.
-  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
-  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-}
-
 export function inboxToCsv(
   calls: VoiceCallRow[],
   assigneeLabel: (id: number | null | undefined) => string,
@@ -254,7 +240,7 @@ export function inboxToCsv(
       c.handled_at ? "handled" : "open",
       c.summary ?? "",
     ]
-      .map(csvCell)
+      .map((cell) => escapeCsvCell(cell))
       .join(","),
   );
   return [header.join(","), ...rows].join("\n");

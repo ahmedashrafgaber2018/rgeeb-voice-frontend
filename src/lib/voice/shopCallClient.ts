@@ -8,6 +8,7 @@
  * The token is never logged or stored.
  */
 import type { Participant, RemoteTrack, Room as LiveKitRoom } from "livekit-client";
+import { isMicDenied } from "@/lib/voice/livekitClient";
 import type {
   AssistantLiveState,
   LiveCallEndingEvent,
@@ -52,16 +53,6 @@ export interface ShopCallClientOptions {
 }
 
 type AnyHandler = (...args: never[]) => void;
-
-function isMicDenied(err: unknown): boolean {
-  const e = err as { name?: string; message?: string };
-  return (
-    e?.name === "NotAllowedError" ||
-    e?.name === "PermissionDeniedError" ||
-    e?.name === "NotFoundError" ||
-    /permission|denied|not allowed/i.test(e?.message ?? "")
-  );
-}
 
 export class ShopCallClient {
   private readonly options: ShopCallClientOptions;

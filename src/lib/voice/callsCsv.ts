@@ -1,22 +1,12 @@
 import { formatCallDuration } from "@/lib/voice/format";
-import { formatExportDateTime } from "@ahmedashrafgaber2018/ui";
+import { escapeCsvCell, formatExportDateTime } from "@ahmedashrafgaber2018/ui";
 import type { VoiceCallRow } from "@/types/voice";
 
 /**
- * Escapes CSV cells and guards against formula injection:
- * If a cell begins with '=', '+', '-', or '@', prefix it with a single quote "'"
+ * Escapes CSV cells and guards against formula injection (always double-quoted).
  */
 export function sanitizeCsvCell(value: string | number | boolean | null | undefined): string {
-  if (value === null || value === undefined) return '""';
-  let str = String(value);
-
-  // CSV formula injection guard
-  if (/^[=+\-@]/.test(str)) {
-    str = `'${str}`;
-  }
-
-  // Escape double quotes
-  return `"${str.replace(/"/g, '""')}"`;
+  return escapeCsvCell(value, { alwaysQuote: true });
 }
 
 export function generateCallsCsv(calls: VoiceCallRow[]): string {
