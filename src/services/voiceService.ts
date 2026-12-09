@@ -873,6 +873,9 @@ export function voiceErrorMessage(
       "processing_timeout",
       "no_text",
       "docx_too_large",
+      "voice_plan_required",
+      "voice_phone_number_required",
+      "voice_connector_unavailable",
     ];
     if (bodyMsg === VOICE_LIVE_URL_MISSING) {
       return translate("voice.live.connectFailed", "Could not join the call audio.");

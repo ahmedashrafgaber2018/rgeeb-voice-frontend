@@ -837,7 +837,10 @@
       "voice_plan_downgrade_unavailable": "A lower plan can be scheduled only after your first paid period starts.",
       "voice_plan_downgrade_voice_only": "Scheduling a lower plan is available for standalone Voice accounts only.",
       "voice_plan_downgrade_not_due": "The scheduled plan is not due yet — it starts at the end of your paid period.",
-      "voice_plan_checkout_mismatch": "Please pay for the plan you scheduled, or cancel the scheduled change first."
+      "voice_plan_checkout_mismatch": "Please pay for the plan you scheduled, or cancel the scheduled change first.",
+      "voice_plan_required": "This feature requires the Growth or Scale plan.",
+      "voice_phone_number_required": "Connect a phone number before placing outbound calls.",
+      "voice_connector_unavailable": "This connector is temporarily unavailable. Please try again later."
     },
     "trial": {
       "badge": "{{days}} days trial left ({{minutes}} mins)"

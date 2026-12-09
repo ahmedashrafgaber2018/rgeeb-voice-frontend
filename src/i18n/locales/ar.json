@@ -837,7 +837,10 @@
       "voice_plan_downgrade_unavailable": "يمكن جدولة باقة أقل بعد بدء أول فترة مدفوعة فقط.",
       "voice_plan_downgrade_voice_only": "جدولة باقة أقل متاحة لحسابات الصوت المستقلة فقط.",
       "voice_plan_downgrade_not_due": "الباقة المجدولة لم يحن موعدها بعد — تبدأ بنهاية الفترة المدفوعة.",
-      "voice_plan_checkout_mismatch": "يرجى الدفع للباقة التي جدولتها، أو إلغاء التغيير المجدول أولاً."
+      "voice_plan_checkout_mismatch": "يرجى الدفع للباقة التي جدولتها، أو إلغاء التغيير المجدول أولاً.",
+      "voice_plan_required": "تتطلب هذه الميزة باقة Growth أو Scale.",
+      "voice_phone_number_required": "قم بربط رقم هاتف أولاً قبل إجراء المكالمات الصادرة.",
+      "voice_connector_unavailable": "هذا التكامل غير متاح مؤقتاً. يرجى المحاولة لاحقاً."
     },
     "trial": {
       "badge": "متبقي {{days}} أيام من التجربة ({{minutes}} دقيقة)"
