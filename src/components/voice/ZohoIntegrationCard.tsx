@@ -36,7 +36,7 @@ const DATA_CENTERS: Array<{ value: ZohoDataCenter; label: string }> = [
   { value: "com", label: "US / Global (zoho.com)" },
   { value: "eu", label: "Europe (zoho.eu)" },
   { value: "in", label: "India (zoho.in)" },
-  { value: "com.au", label: "Australia (zoho.com.au)" },
+  { value: "au", label: "Australia (zoho.com.au)" },
   { value: "jp", label: "Japan (zoho.jp)" },
 ];
 
@@ -120,12 +120,12 @@ export function ZohoIntegrationCard() {
         {connected ? (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="text-xs text-muted-foreground space-y-0.5">
-              {statusQuery.data?.account_email ? (
-                <p className="font-medium text-foreground">{statusQuery.data.account_email}</p>
-              ) : null}
               {statusQuery.data?.data_center ? (
-                <p>Data center: {statusQuery.data.data_center}</p>
+                <p className="font-medium text-foreground">
+                  Data center: {statusQuery.data.data_center.toUpperCase()}
+                </p>
               ) : null}
+              <p>Zoho Desk: {statusQuery.data?.desk_ready ? "Ready" : "Not ready"}</p>
             </div>
             {manage ? (
               <Button

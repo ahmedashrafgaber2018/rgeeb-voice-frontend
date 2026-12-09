@@ -13,7 +13,7 @@ import {
   CardTitle,
   Label,
   Switch,
-  Textarea,
+  Input,
   toast,
 } from "@ahmedashrafgaber2018/ui";
 import { queryKeys } from "@/lib/queryKeys";
@@ -21,9 +21,16 @@ import {
   fetchAgentZoho,
   fetchZohoStatus,
   updateAgentZoho,
-  type AgentZohoConfig,
+  type ZohoModuleKey,
 } from "@/services/voiceExtrasService";
 import { ApiError } from "@/lib/api";
+
+const ALL_MODULES: Array<{ key: ZohoModuleKey; label: string; isDesk?: boolean }> = [
+  { key: "zoho_crm_lead", label: "Zoho CRM — Create Lead" },
+  { key: "zoho_crm_lookup", label: "Zoho CRM — Lookup Contact" },
+  { key: "zoho_desk_ticket", label: "Zoho Desk — Create Ticket", isDesk: true },
+  { key: "zoho_desk_lookup", label: "Zoho Desk — Lookup Ticket", isDesk: true },
+];
 
 export function AgentZohoCard({ agentId }: { agentId: string }) {
   const { t } = useTranslation();
@@ -42,46 +49,55 @@ export function AgentZohoCard({ agentId }: { agentId: string }) {
     retry: false,
   });
 
-  const [form, setForm] = React.useState<AgentZohoConfig>({
-    enabled: false,
-    crm_enabled: false,
-    crm_description: "",
-    desk_enabled: false,
-    desk_description: "",
+  const [enabled, setEnabled] = React.useState(false);
+  const [selected, setSelected] = React.useState<Record<ZohoModuleKey, { on: boolean; description: string }>>({
+    zoho_crm_lead: { on: false, description: "" },
+    zoho_crm_lookup: { on: false, description: "" },
+    zoho_desk_ticket: { on: false, description: "" },
+    zoho_desk_lookup: { on: false, description: "" },
   });
 
   React.useEffect(() => {
     if (agentZoho.data) {
-      setForm({
-        enabled: Boolean(agentZoho.data.enabled),
-        crm_enabled: Boolean(agentZoho.data.crm_enabled),
-        crm_description: agentZoho.data.crm_description ?? "",
-        desk_enabled: Boolean(agentZoho.data.desk_enabled),
-        desk_description: agentZoho.data.desk_description ?? "",
-      });
+      setEnabled(Boolean(agentZoho.data.enabled));
+      const next = {
+        zoho_crm_lead: { on: false, description: "" },
+        zoho_crm_lookup: { on: false, description: "" },
+        zoho_desk_ticket: { on: false, description: "" },
+        zoho_desk_lookup: { on: false, description: "" },
+      };
+      for (const m of agentZoho.data.modules ?? []) {
+        if (m.key in next) {
+          next[m.key] = { on: true, description: m.description ?? "" };
+        }
+      }
+      setSelected(next);
     }
   }, [agentZoho.data]);
 
   const saveMutation = useMutation({
-    mutationFn: () =>
-      updateAgentZoho(agentId, {
-        enabled: form.enabled,
-        crm_enabled: form.crm_enabled,
-        crm_description: form.crm_description?.trim() || null,
-        desk_enabled: form.desk_enabled,
-        desk_description: form.desk_description?.trim() || null,
-      }),
+    mutationFn: () => {
+      if (!enabled) {
+        return updateAgentZoho(agentId, { enabled: false });
+      }
+      const modules = ALL_MODULES.filter((m) => selected[m.key]?.on).map((m) => ({
+        key: m.key,
+        description: selected[m.key].description.replace(/\s+/g, " ").trim(),
+      }));
+      return updateAgentZoho(agentId, { enabled: true, modules });
+    },
     onSuccess: () => {
       toast.success(t("voice.zoho.agentSaved", "Agent Zoho settings saved"));
       qc.invalidateQueries({ queryKey: queryKeys.voice.agentZoho(agentId) });
     },
     onError: (err) => {
-      const msg = err instanceof ApiError ? err.message : t("common.somethingWentWrong", "Save failed");
+      const msg = err instanceof ApiError ? err.message : t("errors.generic", "Save failed");
       toast.error(msg);
     },
   });
 
   if (!zohoStatus.data?.connected) return null;
+  const deskReady = Boolean(zohoStatus.data?.desk_ready);
 
   return (
     <Card>
@@ -95,61 +111,59 @@ export function AgentZohoCard({ agentId }: { agentId: string }) {
             <CardDescription className="text-xs mt-1">
               {t(
                 "voice.zoho.agentDesc",
-                "Control which Zoho modules this agent can use during calls (descriptions: 10–500 characters).",
+                "Control which Zoho modules this agent can use during calls (descriptions: 10–500 characters, one line).",
               )}
             </CardDescription>
           </div>
-          <Switch
-            checked={form.enabled}
-            onCheckedChange={(v) => setForm((p) => ({ ...p, enabled: v }))}
-          />
+          <Switch checked={enabled} onCheckedChange={setEnabled} />
         </div>
       </CardHeader>
-      {form.enabled ? (
-        <CardContent className="space-y-4">
-          <div className="space-y-2 rounded-lg border p-3">
-            <div className="flex items-center justify-between">
-              <Label className="text-xs font-semibold">Zoho CRM</Label>
-              <Switch
-                checked={Boolean(form.crm_enabled)}
-                onCheckedChange={(v) => setForm((p) => ({ ...p, crm_enabled: v }))}
-              />
-            </div>
-            {form.crm_enabled ? (
-              <Textarea
-                rows={2}
-                maxLength={500}
-                value={form.crm_description ?? ""}
-                onChange={(e) => setForm((p) => ({ ...p, crm_description: e.target.value }))}
-                placeholder={t(
-                  "voice.zoho.crmPlaceholder",
-                  "Describe when this agent should look up or update CRM leads/contacts (10–500 chars)...",
-                )}
-              />
-            ) : null}
-          </div>
-
-          <div className="space-y-2 rounded-lg border p-3">
-            <div className="flex items-center justify-between">
-              <Label className="text-xs font-semibold">Zoho Desk</Label>
-              <Switch
-                checked={Boolean(form.desk_enabled)}
-                onCheckedChange={(v) => setForm((p) => ({ ...p, desk_enabled: v }))}
-              />
-            </div>
-            {form.desk_enabled ? (
-              <Textarea
-                rows={2}
-                maxLength={500}
-                value={form.desk_description ?? ""}
-                onChange={(e) => setForm((p) => ({ ...p, desk_description: e.target.value }))}
-                placeholder={t(
-                  "voice.zoho.deskPlaceholder",
-                  "Describe when this agent should create or check Zoho Desk support tickets (10–500 chars)...",
-                )}
-              />
-            ) : null}
-          </div>
+      {enabled ? (
+        <CardContent className="space-y-3">
+          {ALL_MODULES.map((mod) => {
+            const disabledDesk = Boolean(mod.isDesk && !deskReady);
+            const state = selected[mod.key];
+            return (
+              <div key={mod.key} className="space-y-2 rounded-lg border p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <Label className="text-xs font-semibold">
+                    {mod.label}
+                    {disabledDesk ? " (Zoho Desk not ready)" : ""}
+                  </Label>
+                  <Switch
+                    disabled={disabledDesk}
+                    checked={state.on}
+                    onCheckedChange={(v) =>
+                      setSelected((p) => ({ ...p, [mod.key]: { ...p[mod.key], on: v } }))
+                    }
+                  />
+                </div>
+                {state.on ? (
+                  <Input
+                    maxLength={500}
+                    value={state.description}
+                    onChange={(e) =>
+                      setSelected((p) => ({
+                        ...p,
+                        [mod.key]: { ...p[mod.key], description: e.target.value },
+                      }))
+                    }
+                    placeholder={
+                      mod.isDesk
+                        ? t(
+                            "voice.zoho.deskPlaceholder",
+                            "When should the agent use this Desk action? (10–500 chars)",
+                          )
+                        : t(
+                            "voice.zoho.crmPlaceholder",
+                            "When should the agent use this CRM action? (10–500 chars)",
+                          )
+                    }
+                  />
+                ) : null}
+              </div>
+            );
+          })}
 
           <div className="flex justify-end">
             <Button size="sm" disabled={saveMutation.isPending} onClick={() => saveMutation.mutate()}>
@@ -158,7 +172,7 @@ export function AgentZohoCard({ agentId }: { agentId: string }) {
               ) : (
                 <Save className="h-3.5 w-3.5 me-1.5" />
               )}
-              {t("common.save", "Save Zoho Settings")}
+              {t("common.save", "Save")}
             </Button>
           </div>
         </CardContent>

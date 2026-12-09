@@ -3,36 +3,39 @@ import { endpoints } from "@/lib/endpoints";
 
 // ── Cloned Voices (Scale plan, max 3) ─────────────────────────────────────────
 
+export type ClonedVoiceStatus = "active" | "pending_verification" | "deleting" | "delete_failed";
+
 export interface ClonedVoice {
   voice_id: string;
   name: string;
-  language?: string | null;
-  gender?: string | null;
-  description?: string | null;
+  status?: ClonedVoiceStatus;
+  requires_verification?: boolean;
   created_at?: string | null;
 }
 
 export interface ClonedVoicesResponse {
   voices: ClonedVoice[];
+  used: number;
   limit: number;
-  count: number;
   can_clone: boolean;
 }
 
 export interface VoiceConsentResponse {
-  text?: string;
-  text_ar?: string;
-  text_en?: string;
+  version: string;
+  text: {
+    en: string;
+    ar: string;
+  };
 }
 
 export async function fetchClonedVoices(): Promise<ClonedVoicesResponse> {
   const res = await api.get<{ data: ClonedVoicesResponse }>(endpoints.voice.voices);
-  return res.data ?? { voices: [], limit: 0, count: 0, can_clone: false };
+  return res.data ?? { voices: [], used: 0, limit: 0, can_clone: false };
 }
 
 export async function fetchVoiceConsent(): Promise<VoiceConsentResponse> {
   const res = await api.get<{ data: VoiceConsentResponse }>(endpoints.voice.voicesConsent);
-  return res.data ?? {};
+  return res.data ?? { version: "", text: { en: "", ar: "" } };
 }
 
 export async function createClonedVoice(formData: FormData): Promise<ClonedVoice> {
@@ -50,7 +53,6 @@ export async function deleteClonedVoice(voiceId: string): Promise<void> {
 
 export interface AddOwnNumberPayload {
   e164: string;
-  agent_id?: string | null;
   allowed_addresses?: string[];
   require_credentials?: boolean;
 }
@@ -59,11 +61,14 @@ export interface OwnNumberSipCredentials {
   origination_uri?: string | null;
   auth_username?: string | null;
   auth_password?: string | null;
+  allowed_addresses?: string[];
 }
 
 export interface AddOwnNumberResult {
-  id: number | string;
+  id: number;
   e164: string;
+  country?: string;
+  agent_id?: string | null;
   own_number?: boolean;
   sip?: OwnNumberSipCredentials | null;
 }
@@ -73,29 +78,43 @@ export async function addOwnPhoneNumber(payload: AddOwnNumberPayload): Promise<A
   return res.data;
 }
 
+export async function assignPhoneNumberAgent(id: number | string, agentId: string | null): Promise<void> {
+  await api.put(endpoints.voice.phoneNumber(id), { agent_id: agentId });
+}
+
 // ── Zoho OAuth & Per-Agent Zoho ───────────────────────────────────────────────
 
-export type ZohoDataCenter = "com" | "eu" | "in" | "com.au" | "jp" | "sa";
+/** Exact data center codes accepted by POST /api/customer/voice/zoho/connect. */
+export type ZohoDataCenter = "sa" | "com" | "eu" | "in" | "au" | "jp";
 
 export interface ZohoConnectionStatus {
   connected: boolean;
   data_center?: string | null;
-  account_email?: string | null;
-  connected_at?: string | null;
-  scopes?: string[];
+  desk_ready?: boolean;
+  org_id?: string | null;
+  department_id?: string | null;
+}
+
+export type ZohoModuleKey =
+  | "zoho_crm_lead"
+  | "zoho_crm_lookup"
+  | "zoho_desk_ticket"
+  | "zoho_desk_lookup";
+
+export interface AgentZohoModule {
+  key: ZohoModuleKey;
+  description: string;
+  tool_id?: string;
 }
 
 export interface AgentZohoConfig {
   enabled: boolean;
-  crm_enabled?: boolean;
-  crm_description?: string | null;
-  desk_enabled?: boolean;
-  desk_description?: string | null;
+  modules: AgentZohoModule[];
 }
 
 export async function fetchZohoStatus(): Promise<ZohoConnectionStatus> {
   const res = await api.get<{ data: ZohoConnectionStatus }>(endpoints.voice.zoho);
-  return res.data ?? { connected: false };
+  return res.data ?? { connected: false, desk_ready: false };
 }
 
 export async function connectZoho(dataCenter: ZohoDataCenter): Promise<{ authorization_url: string }> {
@@ -112,12 +131,12 @@ export async function disconnectZoho(): Promise<void> {
 
 export async function fetchAgentZoho(agentId: string): Promise<AgentZohoConfig> {
   const res = await api.get<{ data: AgentZohoConfig }>(endpoints.voice.agentZoho(agentId));
-  return res.data ?? { enabled: false };
+  return res.data ?? { enabled: false, modules: [] };
 }
 
 export async function updateAgentZoho(
   agentId: string,
-  payload: AgentZohoConfig,
+  payload: { enabled: boolean; modules?: Array<{ key: ZohoModuleKey; description: string }> },
 ): Promise<AgentZohoConfig> {
   const res = await api.put<{ data: AgentZohoConfig }>(endpoints.voice.agentZoho(agentId), payload);
   return res.data;

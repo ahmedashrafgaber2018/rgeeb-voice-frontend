@@ -21,12 +21,6 @@ import {
   DialogTitle,
   Input,
   Label,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-  Textarea,
   PageHeader,
   EmptyState,
   toast,
@@ -50,8 +44,6 @@ export default function ClonedVoicesView() {
 
   const [open, setOpen] = React.useState(false);
   const [name, setName] = React.useState("");
-  const [language, setLanguage] = React.useState<"ar" | "en" | "auto">("ar");
-  const [description, setDescription] = React.useState("");
   const [files, setFiles] = React.useState<File[]>([]);
   const [consentChecked, setConsentChecked] = React.useState(false);
 
@@ -68,13 +60,17 @@ export default function ClonedVoicesView() {
 
   const createMutation = useMutation({
     mutationFn: async () => {
+      const version = consentQuery.data?.version;
+      if (!version) {
+        throw new Error(t("errors.generic", "Could not load consent version. Please retry."));
+      }
+      // Exact multipart contract from FRONTEND_API.md: name (1-60), files[], consent="true", consent_version
       const fd = new FormData();
       fd.append("name", name.trim());
-      fd.append("language", language);
-      if (description.trim()) fd.append("description", description.trim());
-      fd.append("consent_confirmed", "1");
+      fd.append("consent", "true");
+      fd.append("consent_version", version);
       for (const file of files) {
-        fd.append("files", file);
+        fd.append("files[]", file);
       }
       return createClonedVoice(fd);
     },
@@ -82,15 +78,16 @@ export default function ClonedVoicesView() {
       toast.success(t("voice.voices.created", "Cloned voice created"));
       setOpen(false);
       setName("");
-      setDescription("");
       setFiles([]);
       setConsentChecked(false);
       qc.invalidateQueries({ queryKey: queryKeys.voice.voices() });
       qc.invalidateQueries({ queryKey: queryKeys.voice.agents() });
     },
     onError: (err) => {
-      const msg = err instanceof ApiError ? err.message : t("common.somethingWentWrong", "Request failed");
+      const msg = err instanceof ApiError ? err.message : err instanceof Error ? err.message : t("errors.generic", "Request failed");
       toast.error(msg);
+      // Reload consent in case consent_version changed
+      qc.invalidateQueries({ queryKey: queryKeys.voice.voicesConsent() });
     },
   });
 
@@ -102,7 +99,7 @@ export default function ClonedVoicesView() {
       qc.invalidateQueries({ queryKey: queryKeys.voice.agents() });
     },
     onError: (err) => {
-      const msg = err instanceof ApiError ? err.message : t("common.somethingWentWrong", "Request failed");
+      const msg = err instanceof ApiError ? err.message : t("errors.generic", "Request failed");
       toast.error(msg);
     },
   });
@@ -110,12 +107,11 @@ export default function ClonedVoicesView() {
   const data = voicesQuery.data;
   const voices = data?.voices ?? [];
   const limit = data?.limit ?? 0;
-  const canClone = Boolean(data?.can_clone) && manage && voices.length < limit;
+  const used = data?.used ?? voices.length;
+  const canClone = Boolean(data?.can_clone) && manage && limit > 0;
 
-  const consentText =
-    i18n.language === "ar"
-      ? consentQuery.data?.text_ar || consentQuery.data?.text
-      : consentQuery.data?.text_en || consentQuery.data?.text;
+  const langKey = i18n.language?.toLowerCase().startsWith("ar") ? "ar" : "en";
+  const consentText = consentQuery.data?.text?.[langKey] || consentQuery.data?.text?.en || "";
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selected = Array.from(e.target.files ?? []).slice(0, 3);
@@ -133,13 +129,13 @@ export default function ClonedVoicesView() {
         title={t("voice.voices.title", "Cloned Voices")}
         description={t(
           "voice.voices.subtitle",
-          "Create custom brand voices from short audio samples (available on the Scale plan).",
+          "Create custom brand voices from short audio samples (Scale plan).",
         )}
         actions={
           <div className="flex items-center gap-3">
             {limit > 0 ? (
               <Badge variant="outline">
-                {voices.length} / {limit}
+                {used} / {limit}
               </Badge>
             ) : null}
             <Button onClick={() => setOpen(true)} disabled={!canClone}>
@@ -150,7 +146,7 @@ export default function ClonedVoicesView() {
         }
       />
 
-      {!voicesQuery.isLoading && data && !data.can_clone ? (
+      {!voicesQuery.isLoading && data && data.limit === 0 ? (
         <Card className="border-amber-500/30 bg-amber-500/5">
           <CardContent className="flex items-center gap-3 py-4 text-sm">
             <ShieldAlert className="h-5 w-5 text-amber-600 shrink-0" />
@@ -170,7 +166,7 @@ export default function ClonedVoicesView() {
           title={t("voice.voices.emptyTitle", "No cloned voices yet")}
           description={t(
             "voice.voices.emptyDesc",
-            "Upload 1 to 3 clean audio recordings (MP3/WAV/M4A, up to 10 MB each) to clone a custom voice.",
+            "Upload 1 to 3 clean audio recordings (MP3/WAV/OGG/FLAC/M4A, up to 10 MB each) to clone a custom voice.",
           )}
         />
       ) : (
@@ -185,13 +181,12 @@ export default function ClonedVoicesView() {
                       {v.voice_id}
                     </CardDescription>
                   </div>
-                  {v.language ? <Badge variant="secondary">{v.language.toUpperCase()}</Badge> : null}
+                  <Badge variant={v.status === "active" ? "default" : "secondary"}>
+                    {v.status ?? "active"}
+                  </Badge>
                 </div>
               </CardHeader>
               <CardContent className="space-y-3">
-                {v.description ? (
-                  <p className="text-xs text-muted-foreground">{v.description}</p>
-                ) : null}
                 {manage ? (
                   <Button
                     variant="outline"
@@ -228,32 +223,8 @@ export default function ClonedVoicesView() {
               <Input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Rgeeb Brand Arabic"
-                maxLength={80}
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label>{t("voice.agents.language", "Language")}</Label>
-              <Select value={language} onValueChange={(v) => setLanguage(v as "ar" | "en" | "auto")}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ar">Arabic (ar)</SelectItem>
-                  <SelectItem value="en">English (en)</SelectItem>
-                  <SelectItem value="auto">Auto</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-1.5">
-              <Label>{t("common.description", "Description (optional)")}</Label>
-              <Textarea
-                rows={2}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                maxLength={300}
+                placeholder="e.g. Brand Voice"
+                maxLength={60}
               />
             </div>
 
@@ -264,11 +235,11 @@ export default function ClonedVoicesView() {
                 <span>
                   {files.length > 0
                     ? files.map((f) => f.name).join(", ")
-                    : t("voice.voices.chooseFiles", "Choose audio files (MP3, WAV, M4A)")}
+                    : t("voice.voices.chooseFiles", "Choose audio files (MP3, WAV, OGG, FLAC, M4A)")}
                 </span>
                 <input
                   type="file"
-                  accept="audio/*"
+                  accept="audio/*,.mp3,.wav,.ogg,.flac,.m4a"
                   multiple
                   className="hidden"
                   onChange={handleFileChange}
@@ -277,17 +248,16 @@ export default function ClonedVoicesView() {
             </div>
 
             <div className="rounded-lg border bg-muted/40 p-3 space-y-2">
-              <p className="text-xs text-muted-foreground">
-                {consentText ||
-                  t(
-                    "voice.voices.defaultConsent",
-                    "I confirm I have explicit written consent from the speaker to clone and use this voice.",
-                  )}
+              <p className="text-xs text-muted-foreground whitespace-pre-wrap">
+                {consentQuery.isLoading
+                  ? t("common.loading", "Loading…")
+                  : consentText || t("voice.voices.defaultConsent", "Confirm speaker consent.")}
               </p>
               <div className="flex items-center gap-2">
                 <Checkbox
                   id="voice-clone-consent"
                   checked={consentChecked}
+                  disabled={!consentQuery.data?.version}
                   onCheckedChange={(v) => setConsentChecked(Boolean(v))}
                 />
                 <Label htmlFor="voice-clone-consent" className="text-xs cursor-pointer">
@@ -303,7 +273,11 @@ export default function ClonedVoicesView() {
             </Button>
             <Button
               disabled={
-                !name.trim() || files.length === 0 || !consentChecked || createMutation.isPending
+                !name.trim() ||
+                files.length === 0 ||
+                !consentChecked ||
+                !consentQuery.data?.version ||
+                createMutation.isPending
               }
               onClick={() => createMutation.mutate()}
             >

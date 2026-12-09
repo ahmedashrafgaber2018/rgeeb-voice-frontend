@@ -24,7 +24,11 @@ import {
   toast,
 } from "@ahmedashrafgaber2018/ui";
 import { SecretField } from "@/components/voice/SecretField";
-import { addOwnPhoneNumber, type AddOwnNumberResult } from "@/services/voiceExtrasService";
+import {
+  addOwnPhoneNumber,
+  assignPhoneNumberAgent,
+  type AddOwnNumberResult,
+} from "@/services/voiceExtrasService";
 import { queryKeys } from "@/lib/queryKeys";
 import { ApiError } from "@/lib/api";
 import type { VoiceAgent } from "@/types/voice";
@@ -46,17 +50,20 @@ export function AddOwnNumberDialog({ open, onOpenChange, agents }: AddOwnNumberD
   const [createdResult, setCreatedResult] = React.useState<AddOwnNumberResult | null>(null);
 
   const mutation = useMutation({
-    mutationFn: () => {
+    mutationFn: async () => {
       const allowed_addresses = addresses
         .split(/[\n,]+/)
         .map((s) => s.trim())
         .filter(Boolean);
-      return addOwnPhoneNumber({
+      const created = await addOwnPhoneNumber({
         e164: e164.trim(),
-        agent_id: agentId === "none" ? undefined : agentId,
         allowed_addresses: allowed_addresses.length > 0 ? allowed_addresses : undefined,
         require_credentials: requireCredentials,
       });
+      if (agentId !== "none" && created?.id !== undefined) {
+        await assignPhoneNumberAgent(created.id, agentId).catch(() => {});
+      }
+      return created;
     },
     onSuccess: (res) => {
       setCreatedResult(res);
