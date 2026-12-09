@@ -36,14 +36,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="en"
+      dir="ltr"
       data-product="voice"
       data-scroll-behavior="smooth"
       suppressHydrationWarning
       className={`${inter.variable} ${cairo.variable}`}
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: getThemeInitScript({ storageKey: "voice.theme" }) }} />
-        <script dangerouslySetInnerHTML={{ __html: getLanguageInitScript({ storageKey: "voice.language" }) }} />
+        <script dangerouslySetInnerHTML={{ __html: getThemeInitScript({ storageKey: "voice.theme", defaultTheme: "light" }) }} />
+        <script dangerouslySetInnerHTML={{ __html: getLanguageInitScript({ storageKey: "voice.language", fallback: "en" }) }} />
       </head>
       <body>
         <Providers>{children}</Providers>
