@@ -827,7 +827,11 @@ export function voiceErrorMessage(
     return err;
   }
 
-  const anyErr = err as any;
+  const anyErr = err as {
+    body?: unknown;
+    response?: { data?: unknown };
+    message?: unknown;
+  };
   const rawBody = (anyErr?.body ?? anyErr?.response?.data) as Record<string, unknown> | undefined;
 
   // 1. Validation errors array/object from backend (Laravel/Express standard)
