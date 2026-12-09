@@ -135,7 +135,7 @@ export class SupervisorClient {
     try {
       lk = this.lk ?? (await import("livekit-client"));
       this.lk = lk;
-    } catch (err) {
+    } catch {
       this.setState("disconnected");
       const wrapped = new SupervisorError("connect_failed", "livekit-client unavailable");
       this.options.onError?.(wrapped);
