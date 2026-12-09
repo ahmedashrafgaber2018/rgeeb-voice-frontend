@@ -362,13 +362,12 @@ export function useVoiceMutations() {
     },
     onSuccess: (updatedCall) => {
       // Optimistically update list queries
-      qc.setQueriesData<{
-        items: Array<{ id: string; handled_at: string | null }>;
-      }>({ queryKey: queryKeys.voice.all }, (old) => {
+      type CallListCache = { items: Array<{ id: string; handled_at: string | null }> };
+      qc.setQueriesData<CallListCache>({ queryKey: queryKeys.voice.all }, (old: CallListCache | undefined) => {
         if (!old || !Array.isArray(old.items)) return old;
         return {
           ...old,
-          items: old.items.map((c) =>
+          items: old.items.map((c: CallListCache["items"][number]) =>
             c.id === updatedCall.id ? { ...c, handled_at: updatedCall.handled_at } : c,
           ),
         };
@@ -383,13 +382,14 @@ export function useVoiceMutations() {
     mutationFn: ({ callId, input }: { callId: string; input: VoiceCallUpdate }) =>
       updateVoiceCall(callId, input),
     onSuccess: (updatedCall) => {
-      qc.setQueriesData<{
+      type CallUpdateCache = {
         items: Array<{ id: string; handled_at: string | null; assignee_id?: number | null }>;
-      }>({ queryKey: queryKeys.voice.all }, (old) => {
+      };
+      qc.setQueriesData<CallUpdateCache>({ queryKey: queryKeys.voice.all }, (old: CallUpdateCache | undefined) => {
         if (!old || !Array.isArray(old.items)) return old;
         return {
           ...old,
-          items: old.items.map((c) =>
+          items: old.items.map((c: CallUpdateCache["items"][number]) =>
             c.id === updatedCall.id
               ? { ...c, handled_at: updatedCall.handled_at, assignee_id: updatedCall.assignee_id }
               : c,

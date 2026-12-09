@@ -118,8 +118,10 @@ export function useShopAdvisorMutations() {
     mutationFn: (currency: string) => updateShopCatalogCurrency(currency),
     onSuccess: (catalog) => {
       qc.setQueryData(queryKeys.voice.shopCatalog(), catalog);
-      qc.setQueryData<ShopAdvisor | null>(queryKeys.voice.shopAdvisor(), (prev) =>
-        prev ? { ...prev, currency: catalog.currency } : prev,
+      qc.setQueryData<ShopAdvisor | null>(
+        queryKeys.voice.shopAdvisor(),
+        (prev: ShopAdvisor | null | undefined) =>
+          prev ? { ...prev, currency: catalog.currency } : prev,
       );
       refreshCatalog();
     },
