@@ -14,22 +14,36 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          path: rgeeb-voice-frontend
+      - uses: actions/checkout@v4
+        with:
+          repository: ahmedashrafgaber2018/rgeeb-ui-kit
+          path: rgeeb-ui-kit
+          token: ${{ secrets.NPM_TOKEN || secrets.GITHUB_TOKEN }}
       - uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.4
       - uses: actions/setup-node@v4
         with:
-          node-version-file: .nvmrc
+          node-version-file: rgeeb-voice-frontend/.nvmrc
           cache: pnpm
-          registry-url: https://npm.pkg.github.com
-          scope: "@ahmedashrafgaber2018"
-      - run: pnpm install --frozen-lockfile
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN || secrets.GITHUB_TOKEN }}
-      - run: pnpm typecheck
-      - run: pnpm lint
-      - run: pnpm i18n:check
-      - run: pnpm rtl:check
-      - run: pnpm secrets:check
-      - run: pnpm test
-      - run: pnpm build
+          cache-dependency-path: rgeeb-voice-frontend/pnpm-lock.yaml
+      - name: Build local UI kit
+        working-directory: rgeeb-ui-kit
+        run: pnpm install --frozen-lockfile && pnpm build
+      - name: Install Voice dependencies
+        working-directory: rgeeb-voice-frontend
+        run: pnpm install --frozen-lockfile
+      - name: Verify
+        working-directory: rgeeb-voice-frontend
         env:
           NEXT_TELEMETRY_DISABLED: 1
+        run: |
+          pnpm typecheck
+          pnpm lint --quiet
+          pnpm i18n:check
+          pnpm rtl:check
+          pnpm secrets:check
+          pnpm test
+          pnpm build

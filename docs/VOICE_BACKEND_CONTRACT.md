@@ -1,0 +1,45 @@
+# Voice API Contract Summary (`https://voice-api.rgeeb.com`)
+
+- **Base URL:** `https://voice-api.rgeeb.com` (completely separate from central Rgeeb — own logins, own 30-day Bearer tokens).
+- **Interactive schemas (dev only):** `/_docs`.
+- **Language:** `?lang=ar|en` or `Accept-Language: ar|en` (exact; default Arabic).
+- **Auth:** `POST /api/login` (`{ email, password }` → `{ id, name, email, type: "admin" | "customer", client_id, permissions, token }`), `GET /api/profile`, `POST /api/logout`. No self-service sign-up or password reset. `401` on any route → redirect to `/login`.
+- **Two portals:**
+  1. **Admin Portal (`type === "admin"`, `admin.voice.read` / `admin.voice.update`):**
+     - `POST /api/admin/customers`, `POST /api/admin/customers/{client_id}/password`
+     - `GET /api/admin/voice/tenants`, `GET /api/admin/voice/tenants/{tenant_id}?domain=`
+     - `POST /api/admin/voice/tenants/{tenant_id}/plan`, `POST /api/admin/voice/tenants/{tenant_id}/status`
+     - `GET /api/admin/voice/health`, `GET / PUT /api/admin/voice/zoho`
+  2. **Customer Console (`type === "customer"`, base `/api/customer/voice`, `voice.read` / `voice.manage`):**
+     - Tenant & keys: `GET/PUT /tenant`, `POST/PUT/DELETE /keys`, `GET /widget-snippet`
+     - Agents & KB & Tools: `/agents`, `/agents/templates`, `/agents/{id}/test-token`, `/documents`, `/documents/search`, `/tools`, `/tools/{id}/test`, `/tools/generate-params`
+     - Calls & Usage: `GET /calls`, `GET/PUT /calls/{id}`, `GET /calls/{id}/live`, `POST /calls/{id}/supervise-token` (`{ can_speak }`), `POST /calls/outbound`, `GET /usage`
+     - Real-time Pusher: `POST /api/customer/broadcasting/auth`, channels `private-client.{client_id}` & `private-voice.tenant.{tenant_id}`
+     - Connectors & Zoho: `GET /connectors`, `POST /connectors/{key}/install`, `GET/DELETE /zoho`, `POST /zoho/connect`, `GET/PUT /agents/{id}/zoho`
+     - Cloned Voices (Scale): `GET/POST /voices`, `GET /voices/consent`, `DELETE /voices/{voice_id}` (~90s upload timeout)
+     - Own Phone Number (Inbound SIP, Growth/Scale): `GET/POST /phone-numbers` (one-time `sip.auth_password`), `PUT/DELETE /phone-numbers/{id}`
+     - Shop Advisor: `/shop-advisor/*` + public `/api/public/voice/shop-advisor/*`
+- **Errors:** Branch on HTTP status + data, never on localized `message` text. Handle raw keys (`voice_phone_number_required`, `voice_connector_unavailable`, `quota_exceeded`, `suspended`, `past_due`, `voice_plan_required`, `validation.*`) with local UI copy.
+- **Not for frontend:** `/api/voice-internal/*`.
+- **Integration details (`FRONTEND_INTEGRATION.md`):**
+  - Call runtime / widget script: `https://voice-runtime.rgeeb.com/widget.js` (never hardcode LiveKit URL; read `url` from token response).
+  - Pusher cluster: `eu` (ask ops for `PUSHER_APP_KEY`).
+  - Exact `rqeeb` spellings (part of contract): `window.RqeebVoice`, LiveKit topics `rqeeb.events`, `rqeeb.shop`, `rqeeb.supervisor`.
+  - Console widget preview (`test_key`): mount inside an `<iframe allow="microphone; autoplay">` on the console origin so closing the iframe tears down the widget.
+  - Plans/limits: never hardcode — read `GET /tenant` → `limits`, `GET /voices` → `limit`, `GET /shop-advisor/catalog` → `product_limit`.
+  - Calls `assignee_id`: no users-list route exists yet — offer only the signed-in user (`GET /api/profile` → `id`).
+  - Pagination defaults: `/calls` 25, `/admin/voice/tenants` 15, `/shop-advisor/products` 25.
+- **Admin Operations notes:**
+  - `GET /api/admin/voice/health` red states: `outbox.delayed` or `outbox.failed > 0`, non-empty `scheduler.stale`, or non-null `runtime.error` (`not_configured` | `unreachable` | `unauthorized` | `invalid_response`).
+  - `POST /api/admin/voice/tenants/{id}/status`: `reason` required (max 500 chars); `last_push.status` is usually `pending` right after the response — refetch tenant shortly after to confirm `delivered`. Distinguish `suspension_source` (`operations` vs `billing`).
+- **Integration details (`FRONTEND_INTEGRATION.md`):**
+  - Call runtime / widget script: `https://voice-runtime.rgeeb.com/widget.js` (never hardcode LiveKit URL; read `url` from token response).
+  - Pusher cluster: `eu` (ask ops for `PUSHER_APP_KEY`).
+  - Exact `rqeeb` spellings (part of contract): `window.RqeebVoice`, LiveKit topics `rqeeb.events`, `rqeeb.shop`, `rqeeb.supervisor`.
+  - Console widget preview (`test_key`): mount inside an `<iframe allow="microphone; autoplay">` on the console origin so closing the iframe tears down the widget.
+  - Plans/limits: never hardcode — read `GET /tenant` → `limits`, `GET /voices` → `limit`, `GET /shop-advisor/catalog` → `product_limit`.
+  - Calls `assignee_id`: no users-list route exists yet — offer only the signed-in user (`GET /api/profile` → `id`).
+  - Pagination defaults: `/calls` 25, `/admin/voice/tenants` 15, `/shop-advisor/products` 25.
+- **Admin Operations notes:**
+  - `GET /api/admin/voice/health` red states: `outbox.delayed` or `outbox.failed > 0`, non-empty `scheduler.stale`, or non-null `runtime.error` (`not_configured` | `unreachable` | `unauthorized` | `invalid_response`).
+  - `POST /api/admin/voice/tenants/{id}/status`: `reason` required (max 500 chars); `last_push.status` is usually `pending` right after the response — refetch tenant shortly after to confirm `delivered`. Distinguish `suspension_source` (`operations` vs `billing`).
