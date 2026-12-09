@@ -23,6 +23,7 @@ import {
   Label,
   PageHeader,
   EmptyState,
+  Skeleton,
   toast,
 } from "@ahmedashrafgaber2018/ui";
 import { queryKeys } from "@/lib/queryKeys";
@@ -160,7 +161,26 @@ export default function ClonedVoicesView() {
         </Card>
       ) : null}
 
-      {voices.length === 0 ? (
+      {voicesQuery.isLoading ? (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {[0, 1, 2].map((i) => (
+            <Card key={i}>
+              <CardHeader className="pb-2">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="space-y-2 flex-1">
+                    <Skeleton className="h-5 w-32" />
+                    <Skeleton className="h-3.5 w-44" />
+                  </div>
+                  <Skeleton className="h-5 w-14 rounded-full" />
+                </div>
+              </CardHeader>
+              <CardContent>
+                <Skeleton className="h-8 w-full rounded-md" />
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      ) : voices.length === 0 ? (
         <EmptyState
           icon={<Mic2 className="h-8 w-8" />}
           title={t("voice.voices.emptyTitle", "No cloned voices yet")}

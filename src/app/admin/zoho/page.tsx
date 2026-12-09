@@ -1,6 +1,6 @@
 "use client";
 
-import { Badge, Button, Card, CardContent, Input, Label, PageHeader, toast, useCan } from "@ahmedashrafgaber2018/ui";
+import { Badge, Button, Card, CardContent, Input, Label, PageHeader, Skeleton, toast, useCan } from "@ahmedashrafgaber2018/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as React from "react";
 import { adminVoiceService } from "@/services/adminVoiceService";
@@ -8,7 +8,7 @@ import { adminVoiceService } from "@/services/adminVoiceService";
 export default function AdminZohoPage() {
   const qc = useQueryClient();
   const canUpdate = useCan("admin.voice.update");
-  const { data } = useQuery({ queryKey: ["admin", "voice", "zoho"], queryFn: () => adminVoiceService.getZohoApp() });
+  const { data, isLoading } = useQuery({ queryKey: ["admin", "voice", "zoho"], queryFn: () => adminVoiceService.getZohoApp() });
 
   const [clientId, setClientId] = React.useState("");
   const [clientSecret, setClientSecret] = React.useState("");
@@ -55,6 +55,17 @@ export default function AdminZohoPage() {
       />
 
       <Card className="max-w-2xl">
+        {isLoading ? (
+          <CardContent className="grid gap-4 p-6">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <div key={i} className="grid gap-1.5">
+                <Skeleton className="h-4 w-28" />
+                <Skeleton className="h-10 w-full rounded-md" />
+              </div>
+            ))}
+            <Skeleton className="h-9 w-24 rounded-md" />
+          </CardContent>
+        ) : (
         <CardContent className="grid gap-4 p-6">
           <div className="grid gap-1.5">
             <Label htmlFor="z-cid" required>Client ID</Label>
@@ -102,6 +113,7 @@ export default function AdminZohoPage() {
             </div>
           )}
         </CardContent>
+        )}
       </Card>
     </div>
   );

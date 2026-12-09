@@ -1,6 +1,16 @@
 "use client";
 
-import { Badge, Button, Card, CardContent, CardHeader, CardTitle, PageHeader, StatCard } from "@ahmedashrafgaber2018/ui";
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  PageHeader,
+  Skeleton,
+  StatCard,
+} from "@ahmedashrafgaber2018/ui";
 import { useQuery } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
 import { adminVoiceService } from "@/services/adminVoiceService";
@@ -29,7 +39,32 @@ export default function AdminHealthPage() {
       />
 
       {isLoading || !data ? (
-        <p className="text-muted-foreground text-sm">Loading health…</p>
+        <>
+          <div className="grid gap-4 sm:grid-cols-3">
+            {[0, 1, 2].map((i) => (
+              <Card key={i}>
+                <CardContent className="space-y-2.5 p-5">
+                  <Skeleton className="h-3.5 w-20" />
+                  <Skeleton className="h-7 w-28" />
+                  <Skeleton className="h-3 w-36" />
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+          <Card>
+            <CardHeader>
+              <Skeleton className="h-5 w-48" />
+            </CardHeader>
+            <CardContent className="space-y-2">
+              {[0, 1, 2, 3].map((i) => (
+                <div key={i} className="flex items-center justify-between rounded-lg border p-2.5">
+                  <Skeleton className="h-4 w-44" />
+                  <Skeleton className="h-4 w-32" />
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        </>
       ) : (
         <>
           <div className="grid gap-4 sm:grid-cols-3">

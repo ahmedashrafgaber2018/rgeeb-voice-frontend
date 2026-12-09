@@ -2,8 +2,8 @@
 
 import * as React from "react";
 import { useTranslation } from "react-i18next";
-import { AlertCircle, Loader2, PhoneOff, RotateCcw, ShoppingBag } from "lucide-react";
-import { Button, ThemeToggle } from "@ahmedashrafgaber2018/ui";
+import { AlertCircle, PhoneOff, RotateCcw, ShoppingBag } from "lucide-react";
+import { Button, Skeleton, ThemeToggle } from "@ahmedashrafgaber2018/ui";
 import {
   fetchPublicShopAdvisor,
   fetchPublicShopShowcase,
@@ -413,9 +413,23 @@ export function ShopAdvisorHostedView({ slug }: ShopAdvisorHostedViewProps) {
 
       <section className="flex-1 w-full max-w-2xl mx-auto flex flex-col items-center justify-center gap-6 px-4 py-8 text-center">
         {phase.kind === "loading" && (
-          <div className="flex flex-col items-center gap-3 text-muted-foreground" role="status">
-            <Loader2 className="w-8 h-8 animate-spin text-primary" />
-            <span className="text-sm">{t("voice.shopPublic.loading", "Loading…")}</span>
+          <div
+            className="flex flex-col items-center gap-5 w-full max-w-md"
+            role="status"
+            aria-label={t("voice.shopPublic.loading", "Loading…")}
+          >
+            <div className="space-y-2 flex flex-col items-center">
+              <Skeleton className="h-7 w-44 rounded-lg" />
+              <Skeleton className="h-4 w-64 rounded-md" />
+            </div>
+            <Skeleton className="w-32 h-32 rounded-full" />
+            <Skeleton className="h-4 w-56 rounded-md" />
+            <Skeleton className="h-12 w-44 rounded-full" />
+            <div className="w-full flex gap-3 pt-4 overflow-hidden">
+              {[0, 1, 2].map((i) => (
+                <Skeleton key={i} className="h-36 w-40 shrink-0 rounded-xl" />
+              ))}
+            </div>
           </div>
         )}
 
