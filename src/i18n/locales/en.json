@@ -16,7 +16,8 @@
     "settings": "Settings",
     "groupOperations": "Operations",
     "groupBuild": "Build & Configure",
-    "groupWorkspace": "Workspace"
+    "groupWorkspace": "Workspace",
+    "voices": "Cloned Voices"
   },
   "overview": {
     "title": "Voice Overview",
@@ -308,7 +309,8 @@
       "downgradeConfirmTitle": "Schedule a lower plan?",
       "downgradeConfirmDesc": "Your account moves to the {{plan}} plan at the end of the paid period ({{date}}). Nothing changes until then; after that date you pay for the lower plan to keep calls running. You can cancel the change any time before.",
       "downgradeConfirmCta": "Schedule change",
-      "downgradeContactSupport": "Moving to a lower plan is handled by Rgeeb support for accounts that also use cameras — contact us from the Marketplace."
+      "downgradeContactSupport": "Moving to a lower plan is handled by Rgeeb support for accounts that also use cameras — contact us from the Marketplace.",
+      "contactManager": "Plan upgrades, renewals, and minute quota changes are handled directly by your Rgeeb account manager."
     },
     "plans": {
       "starter": "Starter",
@@ -661,7 +663,9 @@
         "range": "Date Range",
         "agent": "All Agents",
         "outcome": "All Outcomes",
-        "followup": "Needs Follow-up"
+        "followup": "Needs Follow-up",
+        "from": "From date",
+        "to": "To date"
       },
       "columns": {
         "started": "Started",
@@ -932,7 +936,18 @@
       "purchaseFailed": "Failed to purchase number. Please try again.",
       "confirmBuy": "Confirm & Provision",
       "dialogSubtitle": "Select an official Saudi telecom number to connect directly to your Voice AI Agent.",
-      "provisionedByOps": "Phone numbers are provisioned by Rgeeb operations. Contact support to get a Saudi number; once it is assigned to your account it appears here and you can attach it to an agent."
+      "provisionedByOps": "Phone numbers are provisioned by Rgeeb operations. Contact support to get a Saudi number; once it is assigned to your account it appears here and you can attach it to an agent.",
+      "addOwnDesc": "Route calls from your carrier to a Voice agent (Growth & Scale plans, up to 3 numbers).",
+      "addOwnTitle": "Connect Your Own Phone Number (Inbound SIP)",
+      "allowedIps": "Allowed carrier IP/CIDR addresses (optional)",
+      "connectOwn": "Connect Own Number",
+      "e164": "Phone number (E.164)",
+      "originationUri": "SIP Origination URI",
+      "ownAdded": "Phone number connected successfully",
+      "requireCreds": "Require SIP username & password authentication",
+      "sipOneTimeNotice": "Copy these SIP credentials now. The password is shown once and cannot be retrieved later.",
+      "sipPassword": "SIP Password",
+      "sipUsername": "SIP Username"
     },
     "connectors": {
       "title": "Connectors Gallery",
@@ -1174,6 +1189,39 @@
       "scaleDesc": "For enterprises requiring high call concurrency and custom integrations.",
       "minutesIncluded": "minutes included",
       "getStarted": "Start Free Trial"
+    },
+    "voices": {
+      "agreeConsent": "I confirm speaker consent",
+      "chooseFiles": "Choose audio files (MP3, WAV, M4A)",
+      "create": "Create Cloned Voice",
+      "created": "Cloned voice created",
+      "defaultConsent": "I confirm I have explicit written consent from the speaker to clone and use this voice.",
+      "deleted": "Cloned voice deleted",
+      "dialogDesc": "Upload 1 to 3 clear recordings (≤ 10 MB each). Processing can take up to 90 seconds.",
+      "emptyDesc": "Upload 1 to 3 clean audio recordings (MP3/WAV/M4A, up to 10 MB each) to clone a custom voice.",
+      "emptyTitle": "No cloned voices yet",
+      "fileTooLarge": "Each audio sample must be 10 MB or smaller",
+      "new": "Clone Voice",
+      "planNotice": "Voice cloning is available on the Scale plan (up to 3 custom voices). Contact your account manager to upgrade.",
+      "samples": "Audio samples (1–3 files, ≤ 10 MB each)",
+      "subtitle": "Create custom brand voices from short audio samples (Scale plan).",
+      "title": "Cloned Voices"
+    },
+    "zoho": {
+      "agentDesc": "Control which Zoho modules this agent can use during calls (descriptions: 10–500 characters).",
+      "agentSaved": "Agent Zoho settings saved",
+      "agentTitle": "Zoho CRM & Desk for this Agent",
+      "connect": "Connect Zoho",
+      "connectedToast": "Zoho account connected successfully",
+      "crmPlaceholder": "Describe when this agent should look up or update CRM leads/contacts (10–500 chars)…",
+      "dataCenter": "Zoho Data Center",
+      "desc": "Connect your Zoho workspace once so Voice agents can look up contacts and log support tickets.",
+      "deskPlaceholder": "Describe when this agent should create or check Zoho Desk support tickets (10–500 chars)…",
+      "disconnect": "Disconnect Zoho",
+      "disconnected": "Zoho account disconnected",
+      "failedToast": "Zoho connection failed. Please try again.",
+      "notConfigured": "Zoho signup is not configured yet by Rgeeb operations.",
+      "title": "Zoho CRM & Desk (OAuth)"
     }
   },
   "common": {
@@ -1363,6 +1411,34 @@
     "previewPdf": "Preview PDF",
     "searchOrCommand": "Quick search...",
     "panic": "Panic",
-    "modules": "Modules"
+    "modules": "Modules",
+    "connected": "Connected",
+    "description": "Description",
+    "loadError": "Could not load this view",
+    "none": "None",
+    "notConnected": "Not connected"
+  },
+  "admin": {
+    "allPlans": "All plans",
+    "allStatuses": "All statuses",
+    "colAgentsKeys": "Agents / Keys",
+    "colMinutes": "Minutes",
+    "colName": "Customer",
+    "colPaidThrough": "Paid through",
+    "colPlan": "Plan",
+    "colStatus": "Status",
+    "createCustomer": "Create customer",
+    "customerCreated": "Customer created successfully",
+    "customers": "Customers",
+    "customersSubtitle": "Manage Voice tenants, plans, and credentials",
+    "health": "System Health",
+    "newCustomer": "New Customer",
+    "noCustomers": "No customers found",
+    "portalLabel": "Account Managers",
+    "searchCustomers": "Search by name or email…",
+    "zohoApp": "Zoho App"
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again."
   }
 }
