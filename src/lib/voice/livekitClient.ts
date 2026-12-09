@@ -244,10 +244,13 @@ export class SupervisorClient {
     const bytes = encode(JSON.stringify(payload));
     if (bytes.byteLength > MAX_PACKET_BYTES) return false;
     try {
-      await this.room.localParticipant.publishData(bytes as unknown as Uint8Array<ArrayBuffer>, {
-        reliable: true,
-        topic: SUPERVISOR_TOPIC,
-      });
+      await this.room.localParticipant.publishData(
+        bytes as Parameters<LiveKitRoom["localParticipant"]["publishData"]>[0],
+        {
+          reliable: true,
+          topic: SUPERVISOR_TOPIC,
+        },
+      );
       return true;
     } catch (err) {
       this.options.onError?.(err instanceof Error ? err : new Error(String(err)));
