@@ -1,0 +1,35 @@
+"use client";
+
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { createI18n, RgeebProvider } from "@ahmedashrafgaber2018/ui";
+import * as React from "react";
+import ar from "@/i18n/locales/ar.json";
+import en from "@/i18n/locales/en.json";
+
+const i18n = createI18n({
+  resources: { en, ar },
+  storageKey: "voice.language",
+});
+
+export function Providers({ children }: { children: React.ReactNode }) {
+  const [queryClient] = React.useState(
+    () =>
+      new QueryClient({
+        defaultOptions: {
+          queries: {
+            staleTime: 30_000,
+            retry: 1,
+            refetchOnWindowFocus: false,
+          },
+        },
+      }),
+  );
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      <RgeebProvider i18n={i18n} product="voice" themeStorageKey="voice.theme">
+        {children}
+      </RgeebProvider>
+    </QueryClientProvider>
+  );
+}

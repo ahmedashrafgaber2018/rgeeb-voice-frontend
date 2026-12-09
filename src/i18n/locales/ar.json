@@ -1,0 +1,31 @@
+{
+  "nav": {
+    "overview": "نظرة عامة",
+    "agents": "وكلاء الصوت",
+    "calls": "المكالمات",
+    "live": "المراقبة المباشرة",
+    "inbox": "صندوق الوارد",
+    "shopAdvisor": "مستشار المتجر",
+    "knowledge": "قاعدة المعرفة",
+    "tools": "الأدوات",
+    "numbers": "أرقام الهاتف",
+    "connectors": "التكاملات",
+    "install": "التثبيت والمفاتيح",
+    "usage": "الاستهلاك",
+    "onboarding": "الإعداد السريع",
+    "settings": "الإعدادات",
+    "groupOperations": "التشغيل",
+    "groupBuild": "البناء والإعداد",
+    "groupWorkspace": "مساحة العمل"
+  },
+  "overview": {
+    "title": "نظرة عامة على الصوت",
+    "subtitle": "متصل بـ {{api}}",
+    "callsToday": "مكالمات اليوم",
+    "activeAgents": "الوكلاء النشطون",
+    "avgHandleTime": "متوسط مدة المكالمة",
+    "minutesUsed": "الدقائق المستهلكة",
+    "emptyTitle": "جاهز لربط الباك إند (V1)",
+    "emptyDesc": "اربط عقود الـ API الخاصة بـ Voice Agent و Shop Advisor لعرض الأرقام والمكالمات المباشرة."
+  }
+}

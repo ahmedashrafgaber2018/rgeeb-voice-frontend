@@ -1,0 +1,31 @@
+{
+  "nav": {
+    "overview": "Overview",
+    "agents": "Voice Agents",
+    "calls": "Calls",
+    "live": "Live Monitor",
+    "inbox": "Inbox",
+    "shopAdvisor": "Shop Advisor",
+    "knowledge": "Knowledge Base",
+    "tools": "Tools",
+    "numbers": "Phone Numbers",
+    "connectors": "Connectors",
+    "install": "Install & Keys",
+    "usage": "Usage",
+    "onboarding": "Quick Setup",
+    "settings": "Settings",
+    "groupOperations": "Operations",
+    "groupBuild": "Build & Configure",
+    "groupWorkspace": "Workspace"
+  },
+  "overview": {
+    "title": "Voice Overview",
+    "subtitle": "Connected to {{api}}",
+    "callsToday": "Calls today",
+    "activeAgents": "Active agents",
+    "avgHandleTime": "Avg. handle time",
+    "minutesUsed": "Minutes used",
+    "emptyTitle": "Ready for V1 backend integration",
+    "emptyDesc": "Connect the Voice Agent & Shop Advisor API contract to load live metrics and calls."
+  }
+}
