@@ -3,8 +3,9 @@
 import * as React from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { Check, ImageOff, Loader2, Plus, Trash2, X } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import {
+  Button,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -12,12 +13,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@ahmedashrafgaber2018/ui";
-import { Button } from "@ahmedashrafgaber2018/ui";
-import { Input } from "@ahmedashrafgaber2018/ui";
-import { Label } from "@ahmedashrafgaber2018/ui";
-import { Textarea } from "@ahmedashrafgaber2018/ui";
-import { Switch } from "@ahmedashrafgaber2018/ui";
-import { cn } from "@ahmedashrafgaber2018/ui";
 import {
   currencyDecimals,
   duplicateOptionIndexes,
@@ -25,30 +20,14 @@ import {
   isValidImageUrl,
   isValidProductUrl,
   normalizeShopPrice,
-  SHOP_MAX_OPTIONS,
   shopErrorMessage,
   validateShopPrice,
-  type ShopPriceError,
 } from "@/lib/voice/shopAdvisor";
 import { useShopAdvisorMutations } from "@/services/voice/shopAdvisorQueries";
-import type { ShopOption, ShopProduct, ShopProductUpdateInput } from "@/types/shopAdvisor";
-
-interface OptionDraft {
-  key: string;
-  id?: number;
-  option_name: string;
-  price: string;
-  sku: string;
-}
-
-let draftSeq = 0;
-const newDraft = (o?: Partial<ShopOption>): OptionDraft => ({
-  key: `opt-${++draftSeq}`,
-  id: o?.id,
-  option_name: o?.option_name ?? "",
-  price: o?.price ?? "",
-  sku: o?.sku ?? "",
-});
+import type { ShopProduct, ShopProductUpdateInput } from "@/types/shopAdvisor";
+import { ProductDetailsFields } from "./product-dialog/ProductDetailsFields";
+import { ProductOptionsEditor } from "./product-dialog/ProductOptionsEditor";
+import { createOptionDraft, type OptionDraft } from "./product-dialog/types";
 
 export interface ShopProductDialogProps {
   open: boolean;
@@ -77,7 +56,7 @@ export function ShopProductDialog({
   const [imageUrl, setImageUrl] = React.useState("");
   const [category, setCategory] = React.useState("");
   const [description, setDescription] = React.useState("");
-  const [options, setOptions] = React.useState<OptionDraft[]>([newDraft()]);
+  const [options, setOptions] = React.useState<OptionDraft[]>([createOptionDraft()]);
   const [singlePrice, setSinglePrice] = React.useState(true);
   const [submitted, setSubmitted] = React.useState(false);
   const [imgBroken, setImgBroken] = React.useState(false);
@@ -92,7 +71,9 @@ export function ShopProductDialog({
     setImageUrl(product?.image_url ?? "");
     setCategory(product?.category ?? "");
     setDescription(product?.description ?? "");
-    const drafts = product?.options.length ? product.options.map((o) => newDraft(o)) : [newDraft()];
+    const drafts = product?.options.length
+      ? product.options.map((o) => createOptionDraft(o))
+      : [createOptionDraft()];
     setOptions(drafts);
     setSinglePrice(!product || (drafts.length === 1 && !drafts[0].option_name.trim()));
   }, [open, product]);
@@ -111,32 +92,6 @@ export function ShopProductDialog({
   const optionsInvalid =
     priceErrors.some(Boolean) || dupNames.size > 0 || dupSkus.size > 0 || missingNames;
   const productInvalid = titleError || urlError || imageError;
-
-  const priceMessage = (err: ShopPriceError): string => {
-    switch (err) {
-      case "required":
-        return t("voice.shop.product.priceRequired", "Enter a price.");
-      case "positive":
-        return t("voice.shop.product.pricePositive", "Price must be greater than 0.");
-      case "decimals":
-        return decimals === 0
-          ? t("voice.shop.product.priceNoDecimals", "{{currency}} prices have no decimals.", {
-              currency,
-            })
-          : t(
-              "voice.shop.product.priceDecimals",
-              "At most {{count}} decimal places for {{currency}}.",
-              {
-                count: decimals,
-                currency,
-              },
-            );
-      case "max":
-        return t("voice.shop.product.priceMax", "Price is too large.");
-      default:
-        return t("voice.shop.product.priceInvalid", "Use digits only, e.g. 15 or 15.50.");
-    }
-  };
 
   const fail = (err: unknown) =>
     toast.error(
@@ -227,7 +182,7 @@ export function ShopProductDialog({
           input,
         });
         setOptions((list) =>
-          list.map((x) => (x.key === o.key ? { ...newDraft(saved), key: x.key } : x)),
+          list.map((x) => (x.key === o.key ? { ...createOptionDraft(saved), key: x.key } : x)),
         );
       } else {
         const saved = await m.createOption.mutateAsync({
@@ -239,7 +194,7 @@ export function ShopProductDialog({
           },
         });
         setOptions((list) =>
-          list.map((x) => (x.key === o.key ? { ...newDraft(saved), key: x.key } : x)),
+          list.map((x) => (x.key === o.key ? { ...createOptionDraft(saved), key: x.key } : x)),
         );
       }
       toast.success(t("voice.shop.product.optionSaved", "Option saved."));
@@ -273,7 +228,6 @@ export function ShopProductDialog({
   const savedOptionCount = options.filter((o) => o.id).length;
   const creating = m.createProduct.isPending;
   const savingProduct = m.updateProduct.isPending;
-  const showOptionNames = isEdit || !singlePrice;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -292,318 +246,58 @@ export function ShopProductDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="grid gap-5 sm:grid-cols-[1fr_7rem]">
-          <div className="space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="sp-title">{t("voice.shop.product.title", "Title")}</Label>
-              <Input
-                id="sp-title"
-                value={title}
-                maxLength={200}
-                dir="auto"
-                aria-invalid={submitted && titleError}
-                onChange={(e) => setTitle(e.target.value)}
-              />
-              {submitted && titleError && (
-                <p className="text-[11px] text-destructive">
-                  {t("voice.shop.product.titleRequired", "Title is required.")}
-                </p>
-              )}
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="sp-url">{t("voice.shop.product.url", "Product link")}</Label>
-              <Input
-                id="sp-url"
-                value={url}
-                maxLength={2048}
-                dir="ltr"
-                inputMode="url"
-                placeholder="https://store.com/menu#item-25"
-                aria-invalid={submitted && urlError}
-                onChange={(e) => setUrl(e.target.value)}
-              />
-              <p
-                className={cn(
-                  "text-[11px]",
-                  submitted && urlError ? "text-destructive" : "text-muted-foreground",
-                )}
-              >
-                {submitted && urlError
-                  ? t("voice.shop.product.urlInvalid", "Enter a full http(s) link.")
-                  : t(
-                      "voice.shop.product.urlHint",
-                      "Each link is one product — #item-25 and #item-40 are two different products.",
-                    )}
-              </p>
-            </div>
-          </div>
+        <ProductDetailsFields
+          title={title}
+          onTitleChange={setTitle}
+          titleError={titleError}
+          url={url}
+          onUrlChange={setUrl}
+          urlError={urlError}
+          imageUrl={imageUrl}
+          onImageUrlChange={(value) => {
+            setImageUrl(value);
+            setImgBroken(false);
+          }}
+          imageError={imageError}
+          imgBroken={imgBroken}
+          onImgBroken={() => setImgBroken(true)}
+          category={category}
+          onCategoryChange={setCategory}
+          categories={categories}
+          description={description}
+          onDescriptionChange={setDescription}
+          submitted={submitted}
+          isEdit={isEdit}
+          savingProduct={savingProduct}
+          hasProductChanges={diffCount > 0}
+          onSaveProduct={() => void handleSaveProduct()}
+        />
 
-          <div className="space-y-1.5">
-            <span className="text-sm font-medium">{t("voice.shop.product.preview", "Image")}</span>
-            <div className="aspect-square w-full rounded-xl border border-border bg-muted/30 overflow-hidden flex items-center justify-center">
-              {imageUrl.trim() && isValidImageUrl(imageUrl) && !imgBroken ? (
-
-                <img
-                  src={imageUrl.trim()}
-                  alt=""
-                  className="w-full h-full object-cover"
-                  referrerPolicy="no-referrer"
-                  onError={() => setImgBroken(true)}
-                />
-              ) : (
-                <ImageOff className="w-6 h-6 text-muted-foreground/50" />
-              )}
-            </div>
-          </div>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <Label htmlFor="sp-image">
-              {t("voice.shop.product.imageUrl", "Image link (https)")}
-            </Label>
-            <Input
-              id="sp-image"
-              value={imageUrl}
-              dir="ltr"
-              inputMode="url"
-              placeholder="https://cdn.store.com/latte.jpg"
-              aria-invalid={imageError}
-              onChange={(e) => {
-                setImageUrl(e.target.value);
-                setImgBroken(false);
-              }}
-            />
-            {imageError && (
-              <p className="text-[11px] text-destructive">
-                {t("voice.shop.product.imageInvalid", "Image link must start with https://")}
-              </p>
-            )}
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="sp-category">{t("voice.shop.product.category", "Category")}</Label>
-            <Input
-              id="sp-category"
-              value={category}
-              maxLength={100}
-              dir="auto"
-              list="sp-category-list"
-              onChange={(e) => setCategory(e.target.value)}
-            />
-            <datalist id="sp-category-list">
-              {categories.map((c) => (
-                <option key={c} value={c} />
-              ))}
-            </datalist>
-          </div>
-        </div>
-
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between">
-            <Label htmlFor="sp-description">
-              {t("voice.shop.product.description", "Description")}
-            </Label>
-            <span className="text-[11px] text-muted-foreground tabular-nums">
-              {description.length}/1000
-            </span>
-          </div>
-          <Textarea
-            id="sp-description"
-            rows={2}
-            value={description}
-            maxLength={1000}
-            dir="auto"
-            onChange={(e) => setDescription(e.target.value)}
-          />
-        </div>
-
-        {isEdit && (
-          <div className="flex justify-end">
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => void handleSaveProduct()}
-              disabled={savingProduct || diffCount === 0}
-              className="gap-1.5"
-            >
-              {savingProduct ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              ) : (
-                <Check className="w-3.5 h-3.5" />
-              )}
-              {t("voice.shop.product.saveDetails", "Save details")}
-            </Button>
-          </div>
-        )}
-
-        {/* Options */}
-        <div className="space-y-3 rounded-xl border border-border p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <p className="text-sm font-semibold">
-                {t("voice.shop.product.options", "Prices & options")}{" "}
-                <span className="text-xs font-normal text-muted-foreground">({currency})</span>
-              </p>
-              <p className="text-[11px] text-muted-foreground">
-                {isEdit
-                  ? t(
-                      "voice.shop.product.optionsEditHint",
-                      "Each option saves on its own. A product keeps at least one.",
-                    )
-                  : t(
-                      "voice.shop.product.optionsHint",
-                      "Up to 20 options, e.g. sizes. SKUs must be unique in the catalog.",
-                    )}
-              </p>
-            </div>
-            {!isEdit && (
-              <label className="flex items-center gap-2 text-xs">
-                <Switch
-                  checked={!singlePrice}
-                  onCheckedChange={(v) => {
-                    setSinglePrice(!v);
-                    if (!v)
-                      setOptions((list) =>
-                        list.slice(0, 1).map((o) => ({ ...o, option_name: "" })),
-                      );
-                  }}
-                />
-                {t("voice.shop.product.hasOptions", "Has options (sizes…)")}
-              </label>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            {options.map((o, i) => {
-              const priceErr = priceErrors[i];
-              const busy = busyOption === o.key;
-              return (
-                <div
-                  key={o.key}
-                  className="grid gap-2 sm:grid-cols-[1fr_8rem_8rem_auto] items-start"
-                >
-                  {showOptionNames ? (
-                    <Input
-                      value={o.option_name}
-                      maxLength={100}
-                      dir="auto"
-                      placeholder={t("voice.shop.product.optionName", "Option (e.g. Large)")}
-                      aria-label={t("voice.shop.product.optionName", "Option (e.g. Large)")}
-                      aria-invalid={
-                        (submitted && missingNames && !o.option_name.trim()) || dupNames.has(i)
-                      }
-                      onChange={(e) => updateDraft(o.key, { option_name: e.target.value })}
-                    />
-                  ) : (
-                    <div className="hidden sm:flex h-9 items-center text-xs text-muted-foreground">
-                      {t("voice.shop.product.singlePrice", "One price")}
-                    </div>
-                  )}
-                  <div>
-                    <Input
-                      value={o.price}
-                      inputMode="decimal"
-                      dir="ltr"
-                      placeholder={decimals === 3 ? "1.250" : decimals === 0 ? "500" : "15.00"}
-                      aria-label={t("voice.shop.product.price", "Price")}
-                      aria-invalid={(submitted || isEdit) && Boolean(priceErr) && o.price !== ""}
-                      className="font-mono tabular-nums"
-                      onChange={(e) => updateDraft(o.key, { price: e.target.value })}
-                    />
-                    {priceErr && (submitted || (o.price !== "" && priceErr !== "required")) && (
-                      <p className="mt-1 text-[11px] text-destructive">{priceMessage(priceErr)}</p>
-                    )}
-                  </div>
-                  <div>
-                    <Input
-                      value={o.sku}
-                      maxLength={100}
-                      dir="ltr"
-                      placeholder={t("voice.shop.product.sku", "SKU (optional)")}
-                      aria-label={t("voice.shop.product.sku", "SKU (optional)")}
-                      aria-invalid={dupSkus.has(i)}
-                      className="font-mono"
-                      onChange={(e) => updateDraft(o.key, { sku: e.target.value })}
-                    />
-                    {dupSkus.has(i) && (
-                      <p className="mt-1 text-[11px] text-destructive">
-                        {t("voice.shop.product.skuDuplicate", "SKU repeated.")}
-                      </p>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-1">
-                    {isEdit && (
-                      <Button
-                        type="button"
-                        size="icon"
-                        variant={optionDirty(o) ? "default" : "ghost"}
-                        className="h-9 w-9"
-                        disabled={busy || !optionDirty(o)}
-                        onClick={() => void saveOption(o, i)}
-                        aria-label={t("voice.shop.product.saveOption", "Save option")}
-                      >
-                        {busy ? (
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                        ) : (
-                          <Check className="w-4 h-4" />
-                        )}
-                      </Button>
-                    )}
-                    {(isEdit
-                      ? options.length > 1 || !o.id
-                      : !singlePrice && options.length > 1) && (
-                      <Button
-                        type="button"
-                        size="icon"
-                        variant="ghost"
-                        className="h-9 w-9 text-muted-foreground hover:text-destructive"
-                        disabled={busy || (Boolean(o.id) && savedOptionCount <= 1)}
-                        onClick={() => void removeOption(o)}
-                        aria-label={t("voice.shop.product.removeOption", "Remove option")}
-                        title={
-                          o.id && savedOptionCount <= 1
-                            ? t(
-                                "voice.shop.product.keepOne",
-                                "A product must keep at least one option",
-                              )
-                            : undefined
-                        }
-                      >
-                        {o.id ? <Trash2 className="w-4 h-4" /> : <X className="w-4 h-4" />}
-                      </Button>
-                    )}
-                  </div>
-                  {dupNames.has(i) && (
-                    <p className="sm:col-span-4 -mt-1 text-[11px] text-destructive">
-                      {t("voice.shop.product.nameDuplicate", "Option names must be different.")}
-                    </p>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-
-          {showOptionNames && options.length < SHOP_MAX_OPTIONS && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="gap-1.5"
-              onClick={() => setOptions((list) => [...list, newDraft()])}
-            >
-              <Plus className="w-3.5 h-3.5" />
-              {t("voice.shop.product.addOption", "Add option")}
-            </Button>
-          )}
-          {submitted && missingNames && (
-            <p className="text-[11px] text-destructive">
-              {t(
-                "voice.shop.product.optionNameRequired",
-                "Name every option when there is more than one.",
-              )}
-            </p>
-          )}
-        </div>
+        <ProductOptionsEditor
+          options={options}
+          currency={currency}
+          decimals={decimals}
+          isEdit={isEdit}
+          singlePrice={singlePrice}
+          onToggleHasOptions={(hasOptions) => {
+            setSinglePrice(!hasOptions);
+            if (!hasOptions) {
+              setOptions((list) => list.slice(0, 1).map((o) => ({ ...o, option_name: "" })));
+            }
+          }}
+          submitted={submitted}
+          priceErrors={priceErrors}
+          dupNames={dupNames}
+          dupSkus={dupSkus}
+          missingNames={missingNames}
+          busyOption={busyOption}
+          savedOptionCount={savedOptionCount}
+          isOptionDirty={optionDirty}
+          onUpdateDraft={updateDraft}
+          onSaveOption={(o, i) => void saveOption(o, i)}
+          onRemoveOption={(o) => void removeOption(o)}
+          onAddOption={() => setOptions((list) => [...list, createOptionDraft()])}
+        />
 
         <DialogFooter className="gap-2">
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
