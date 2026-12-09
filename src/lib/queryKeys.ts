@@ -1,17 +1,22 @@
+import {
+  CACHE_TIMES as SHARED_CACHE_TIMES,
+  GC_TIMES,
+  POLL_INTERVALS as SHARED_POLL_INTERVALS,
+} from "@ahmedashrafgaber2018/ui";
 import type { VoiceCallsQuery } from "@/types/voice";
 import type { ShopAnalyticsQuery, ShopProductsQuery } from "@/types/shopAdvisor";
 
+export { GC_TIMES };
+
 export const CACHE_TIMES = {
-  STATIC_METADATA: 5 * 60 * 1000,
-  STANDARD: 60 * 1000,
-  LIVE: 10 * 1000,
-  LIVE_MONITOR: 5 * 1000,
+  ...SHARED_CACHE_TIMES,
+  LIVE: SHARED_CACHE_TIMES.REALTIME,
 } as const;
 
 export const POLL_INTERVALS = {
+  ...SHARED_POLL_INTERVALS,
   DOCUMENTS_PROCESSING: 4_000,
-  LIVE_FALLBACK: 5_000,
-  TRANSIENT: 5_000,
+  LIVE_FALLBACK: SHARED_POLL_INTERVALS.TRANSIENT,
   INBOX: 30_000,
 } as const;
 
