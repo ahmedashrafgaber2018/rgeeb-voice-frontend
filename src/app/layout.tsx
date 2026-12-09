@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { getLanguageInitScript, getThemeInitScript } from "@ahmedashrafgaber2018/ui/server";
 import { Cairo, Inter } from "next/font/google";
 import { Providers } from "./providers";
+import { buildVoiceRootMetadata } from "@/lib/seo";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
@@ -17,20 +18,7 @@ export const viewport: Viewport = {
   ],
 };
 
-export const metadata: Metadata = {
-  title: {
-    default: "Rgeeb Voice — AI Voice Agent & Shop Advisor",
-    template: "%s | Rgeeb Voice",
-  },
-  description: "AI voice agents that handle calls, bookings, and shop recommendations around the clock.",
-  manifest: "/manifest.json",
-  appleWebApp: {
-    capable: true,
-    statusBarStyle: "default",
-    title: "Rgeeb Voice",
-  },
-  icons: { icon: "/favicon.svg", apple: "/icons/apple-touch-icon.png" },
-};
+export const metadata: Metadata = buildVoiceRootMetadata();
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
