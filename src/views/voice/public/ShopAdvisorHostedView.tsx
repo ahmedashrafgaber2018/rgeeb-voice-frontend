@@ -2,29 +2,8 @@
 
 import * as React from "react";
 import { useTranslation } from "react-i18next";
-import {
-  AlertCircle,
-  ExternalLink,
-  Loader2,
-  Mic,
-  MicOff,
-  PhoneOff,
-  RotateCcw,
-  ShoppingBag,
-  Sparkles,
-  Volume2,
-  X,
-} from "lucide-react";
-import { Button } from "@ahmedashrafgaber2018/ui";
-import { Badge } from "@ahmedashrafgaber2018/ui";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@ahmedashrafgaber2018/ui";
-import { cn } from "@ahmedashrafgaber2018/ui";
-import { ThemeToggle } from "@ahmedashrafgaber2018/ui";
+import { AlertCircle, Loader2, PhoneOff, RotateCcw, ShoppingBag } from "lucide-react";
+import { Button, ThemeToggle } from "@ahmedashrafgaber2018/ui";
 import {
   fetchPublicShopAdvisor,
   fetchPublicShopShowcase,
@@ -38,11 +17,8 @@ import {
   type ShopCallState,
 } from "@/lib/voice/shopCallClient";
 import {
-  filterShowcase,
   shopWindowVisible,
   SHOWCASE_ALL,
-  showcaseCategories,
-  storeLink,
   type PublicShopShowcase,
 } from "@/lib/voice/shopShowcase";
 import type {
@@ -53,38 +29,11 @@ import type {
   ShopCardDetail,
   ShopStreamMessage,
 } from "@/types/shopAdvisor";
-
-type Lang = "ar" | "en";
-
-type Phase =
-  | { kind: "loading" }
-  | { kind: "unavailable" }
-  | { kind: "ready" }
-  | { kind: "starting" }
-  | { kind: "in_call" }
-  | { kind: "ended" }
-  | { kind: "error"; message: string; retryAt: number | null; retryable: boolean };
-
-function browserLang(): Lang {
-  if (typeof navigator === "undefined") return "ar";
-  return (navigator.language || "ar").toLowerCase().startsWith("en") ? "en" : "ar";
-}
-
-function formatClock(totalSeconds: number): string {
-  const s = Math.max(0, Math.floor(totalSeconds));
-  const m = Math.floor(s / 60);
-  return `${m}:${String(s % 60).padStart(2, "0")}`;
-}
-
-function isSafeWebUrl(url?: string | null): boolean {
-  if (!url) return false;
-  try {
-    const parsed = new URL(url);
-    return parsed.protocol === "https:" || parsed.protocol === "http:";
-  } catch {
-    return false;
-  }
-}
+import { HostedCallOrb } from "./shop-hosted/HostedCallOrb";
+import { HostedCardsStrip } from "./shop-hosted/HostedCardsStrip";
+import { HostedShopWindow } from "./shop-hosted/HostedShopWindow";
+import { HostedProductModal } from "./shop-hosted/HostedProductModal";
+import { browserLang, type Lang, type Phase } from "./shop-hosted/types";
 
 export interface ShopAdvisorHostedViewProps {
   slug: string;
@@ -216,6 +165,11 @@ export function ShopAdvisorHostedView({ slug }: ShopAdvisorHostedViewProps) {
       clientRef.current?.hangUp();
     };
   }, []);
+
+  // The tab carries the assistant's name once it is known.
+  React.useEffect(() => {
+    if (advisor?.name && typeof document !== "undefined") document.title = advisor.name;
+  }, [advisor?.name]);
 
   const failWith = React.useCallback(
     (err: unknown) => {
@@ -423,47 +377,12 @@ export function ShopAdvisorHostedView({ slug }: ShopAdvisorHostedViewProps) {
     phase.kind === "error" && phase.retryAt
       ? Math.max(0, Math.ceil((phase.retryAt - now) / 1000))
       : 0;
-  // The page language is the shopper's choice (the assistant itself follows its own setting).
-  const canSwitchLang = true;
   const inCall = phase.kind === "in_call";
-
-  // Distinct non-null categories on screen. Hide under two categories (section 8).
-  const distinctCategories = React.useMemo(() => {
-    const set = new Set<string>();
-    cards.forEach((c) => {
-      if (c.category && c.category.trim()) set.add(c.category.trim());
-    });
-    return Array.from(set);
-  }, [cards]);
-
-  const showCategoryChips = distinctCategories.length >= 2;
-
-  // Shop window. It stays on screen while the call connects and during the call, until the
-  // assistant shows its own products: from then on the assistant's cards take its place.
-  const windowCategories = React.useMemo(
-    () => showcaseCategories(showcase?.products ?? []),
-    [showcase],
-  );
-  const windowProducts = React.useMemo(
-    () => filterShowcase(showcase?.products ?? [], showcaseCategory),
-    [showcase, showcaseCategory],
-  );
-  const store = React.useMemo(() => storeLink(showcase?.products ?? []), [showcase]);
   const showWindow = shopWindowVisible(
     phase.kind,
     showcase?.products.length ?? 0,
     cards.length,
   );
-
-  // The tab carries the assistant's name once it is known.
-  React.useEffect(() => {
-    if (advisor?.name && typeof document !== "undefined") document.title = advisor.name;
-  }, [advisor?.name]);
-
-  const displayedCards = React.useMemo(() => {
-    if (!showCategoryChips || selectedCategory === "All") return cards;
-    return cards.filter((c) => c.category === selectedCategory);
-  }, [cards, showCategoryChips, selectedCategory]);
 
   return (
     <main
@@ -478,7 +397,7 @@ export function ShopAdvisorHostedView({ slug }: ShopAdvisorHostedViewProps) {
         </div>
         <div className="flex items-center gap-1.5">
           <ThemeToggle />
-          {canSwitchLang && !inCall && (
+          {!inCall && (
             <button
               type="button"
               onClick={() => setLang((l) => (l === "ar" ? "en" : "ar"))}
@@ -513,412 +432,47 @@ export function ShopAdvisorHostedView({ slug }: ShopAdvisorHostedViewProps) {
         )}
 
         {advisor && phase.kind !== "unavailable" && phase.kind !== "loading" && (
-          <>
-            <div className="space-y-1">
-              <h1 className="text-2xl font-bold tracking-tight" dir="auto">
-                {advisor.name}
-              </h1>
-              {advisor.greeting && !inCall && (
-                <p className="text-sm text-muted-foreground max-w-sm mx-auto" dir="auto">
-                  “{advisor.greeting}”
-                </p>
-              )}
-            </div>
-
-            {/* Orb animation */}
-            <div className="relative flex items-center justify-center w-40 h-40">
-              <span
-                aria-hidden="true"
-                className={cn(
-                  "absolute inset-0 rounded-full transition-transform duration-300",
-                  inCall && agentSpeaking
-                    ? "bg-primary/20 scale-125 animate-pulse"
-                    : inCall && assistantLiveState === "thinking"
-                      ? "bg-primary/25 scale-110 animate-ping"
-                      : "bg-primary/10 scale-90",
-                )}
+          <HostedCallOrb
+            t={t}
+            advisor={advisor}
+            phase={phase}
+            callState={callState}
+            assistantLiveState={assistantLiveState}
+            agentSpeaking={agentSpeaking}
+            micLevel={micLevel}
+            muted={muted}
+            audioBlocked={audioBlocked}
+            secondsLeft={secondsLeft}
+            retryWait={retryWait}
+            latestCaption={latestCaption}
+            onStartCall={() => void startCall()}
+            onRetry={retry}
+            onToggleMute={() => void toggleMute()}
+            onHangUp={hangUp}
+            onEnableAudio={() => void clientRef.current?.startAudio()}
+          >
+            {inCall && (
+              <HostedCardsStrip
+                t={t}
+                cards={cards}
+                focusedCardId={focusedCardId}
+                callCurrency={callCurrency}
+                selectedCategory={selectedCategory}
+                onSelectCategory={setSelectedCategory}
+                onOpenCard={setOpenCard}
+                cardRefs={cardRefs}
               />
-              <span
-                aria-hidden="true"
-                className="absolute inset-4 rounded-full bg-primary/20 transition-transform duration-150"
-                style={{
-                  transform: `scale(${inCall ? 1 + micLevel / 220 : 1})`,
-                }}
-              />
-              <div
-                className={cn(
-                  "relative w-24 h-24 rounded-full flex items-center justify-center shadow-lg transition-colors",
-                  inCall
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-card border border-border",
-                )}
-              >
-                {phase.kind === "starting" ? (
-                  <Loader2 className="w-9 h-9 animate-spin text-primary" />
-                ) : inCall ? (
-                  assistantLiveState === "thinking" ? (
-                    <Sparkles className="w-9 h-9 animate-spin" />
-                  ) : agentSpeaking ? (
-                    <Volume2 className="w-9 h-9" />
-                  ) : (
-                    <Mic className="w-9 h-9" />
-                  )
-                ) : (
-                  <ShoppingBag className="w-9 h-9 text-primary" />
-                )}
-              </div>
-            </div>
-
-            {/* Status & Clock */}
-            <div className="min-h-[2.5rem] space-y-1" aria-live="polite">
-              {phase.kind === "ready" && (
-                <p className="text-sm text-muted-foreground">
-                  {t(
-                    "voice.shopPublic.readyHint",
-                    "Tap to talk. Ask about products, sizes and prices.",
-                  )}{" "}
-                  <span className="whitespace-nowrap font-medium">
-                    {t("voice.shopPublic.pricesIn", "Prices in {{currency}}", {
-                      currency: advisor.currency,
-                    })}
-                  </span>
-                </p>
-              )}
-              {phase.kind === "starting" && (
-                <p className="text-sm text-muted-foreground">
-                  {t("voice.shopPublic.connecting", "Connecting…")}
-                </p>
-              )}
-              {inCall && (
-                <>
-                  <p className="text-sm font-semibold">
-                    {callState === "reconnecting"
-                      ? t("voice.shopPublic.reconnecting", "Reconnecting…")
-                      : assistantLiveState === "thinking"
-                        ? t("voice.shopPublic.thinking", "Thinking…")
-                        : assistantLiveState === "handoff" ||
-                            assistantLiveState === "handoff_requested"
-                          ? t("voice.shopPublic.transferring", "Transferring…")
-                          : agentSpeaking
-                            ? t("voice.shopPublic.speaking", "{{name}} is speaking", {
-                                name: advisor.name,
-                              })
-                            : muted
-                              ? t("voice.shopPublic.muted", "You are muted")
-                              : t("voice.shopPublic.listening", "Listening…")}
-                  </p>
-                  <p className="text-xs font-mono tabular-nums text-muted-foreground" dir="ltr">
-                    {formatClock(secondsLeft)}
-                  </p>
-                </>
-              )}
-              {phase.kind === "ended" && (
-                <p className="text-sm text-muted-foreground">
-                  {t("voice.shopPublic.ended", "Call ended. Thanks for talking to us!")}
-                </p>
-              )}
-              {phase.kind === "error" && (
-                <p
-                  className="flex items-start justify-center gap-1.5 text-sm text-destructive"
-                  role="alert"
-                >
-                  <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
-                  <span>{phase.message}</span>
-                </p>
-              )}
-            </div>
-
-            {/* Captions bubble */}
-            {inCall && latestCaption && latestCaption.text && (
-              <div
-                className={cn(
-                  "max-w-md w-full px-4 py-2.5 rounded-2xl text-xs leading-relaxed transition-all",
-                  latestCaption.role === "assistant"
-                    ? "bg-primary/10 text-foreground border border-primary/20"
-                    : "bg-muted text-muted-foreground",
-                )}
-                dir="auto"
-              >
-                <span className="font-semibold block mb-0.5 opacity-70">
-                  {latestCaption.role === "assistant" ? advisor.name : t("voice.shopPublic.start", "You")}
-                </span>
-                <span>{latestCaption.text}</span>
-              </div>
             )}
-
-            {/* Product Cards Strip */}
-            {inCall && cards.length > 0 && (
-              <div className="w-full space-y-3 pt-2">
-                {showCategoryChips && (
-                  <div className="flex items-center justify-center flex-wrap gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedCategory("All")}
-                      className={cn(
-                        "text-xs px-3 py-1 rounded-full transition-colors font-medium",
-                        selectedCategory === "All"
-                          ? "bg-primary text-primary-foreground shadow-sm"
-                          : "bg-muted text-muted-foreground hover:bg-muted/80",
-                      )}
-                    >
-                      {t("voice.shopPublic.allCategories", "All")}
-                    </button>
-                    {distinctCategories.map((cat) => (
-                      <button
-                        key={cat}
-                        type="button"
-                        onClick={() => setSelectedCategory(cat)}
-                        className={cn(
-                          "text-xs px-3 py-1 rounded-full transition-colors font-medium",
-                          selectedCategory === cat
-                            ? "bg-primary text-primary-foreground shadow-sm"
-                            : "bg-muted text-muted-foreground hover:bg-muted/80",
-                        )}
-                      >
-                        {cat}
-                      </button>
-                    ))}
-                  </div>
-                )}
-
-                <div className="w-full flex gap-3 overflow-x-auto pb-2 pt-1 px-2 snap-x snap-mandatory scrollbar-thin">
-                  {displayedCards.map((card) => {
-                    const isFocused = card.id === focusedCardId;
-                    const safeImage =
-                      card.image_url && card.image_url.startsWith("https://")
-                        ? card.image_url
-                        : null;
-                    const singlePrice =
-                      card.options.length === 1 && card.options[0]?.name === "";
-
-                    return (
-                      <div
-                        key={card.id}
-                        ref={(el) => {
-                          if (el) cardRefs.current.set(card.id, el);
-                          else cardRefs.current.delete(card.id);
-                        }}
-                        className={cn(
-                          "min-w-[190px] max-w-[210px] w-full shrink-0 snap-center rounded-xl border bg-card p-3 text-start flex flex-col justify-between transition-all cursor-pointer shadow-sm hover:shadow",
-                          isFocused
-                            ? "border-primary ring-2 ring-primary/40 shadow-md scale-[1.02]"
-                            : "border-border",
-                        )}
-                        onClick={() => setOpenCard(card)}
-                      >
-                        <div>
-                          <div className="w-full aspect-video rounded-lg bg-muted flex items-center justify-center overflow-hidden mb-2 relative">
-                            {safeImage ? (
-
-                              <img
-                                src={safeImage}
-                                alt={card.title}
-                                className="w-full h-full object-cover"
-                                loading="lazy"
-                              />
-                            ) : (
-                              <ShoppingBag className="w-6 h-6 text-muted-foreground/50" />
-                            )}
-                            {card.category && (
-                              <Badge
-                                variant="secondary"
-                                className="absolute top-1.5 start-1.5 text-[10px] px-1.5 py-0 bg-background/80 backdrop-blur"
-                              >
-                                {card.category}
-                              </Badge>
-                            )}
-                          </div>
-                          <h3
-                            className="font-medium text-xs text-foreground line-clamp-2 leading-snug"
-                            dir="auto"
-                          >
-                            {card.title}
-                          </h3>
-                        </div>
-
-                        <div className="pt-2 mt-2 border-t border-border flex items-center justify-between gap-1">
-                          <span className="text-xs font-semibold text-primary font-mono tabular-nums" dir="ltr">
-                            {singlePrice
-                              ? `${card.price_from} ${callCurrency}`
-                              : t("voice.shopPublic.startingPrice", "From {{price}} {{currency}}", {
-                                  price: card.price_from,
-                                  currency: callCurrency,
-                                })}
-                          </span>
-                          {isSafeWebUrl(card.url) && (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                window.open(card.url, "_blank", "noopener,noreferrer");
-                              }}
-                              className="text-muted-foreground hover:text-foreground p-1 transition-colors"
-                              title={t("voice.shopPublic.viewAtStore", "View at store")}
-                            >
-                              <ExternalLink className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {audioBlocked && inCall && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => void clientRef.current?.startAudio()}
-              >
-                <Volume2 className="w-4 h-4 me-1.5" />
-                {t("voice.shopPublic.enableAudio", "Tap to hear the assistant")}
-              </Button>
-            )}
-
-            {/* Controls */}
-            <div className="flex items-center justify-center gap-3">
-              {(phase.kind === "ready" || phase.kind === "ended") && (
-                <Button
-                  type="button"
-                  size="lg"
-                  className="rounded-full px-8 gap-2 shadow-md hover:shadow-lg transition-shadow"
-                  onClick={() => void startCall()}
-                >
-                  <Mic className="w-5 h-5" />
-                  {phase.kind === "ended"
-                    ? t("voice.shopPublic.callAgain", "Talk again")
-                    : t("voice.shopPublic.start", "Start talking")}
-                </Button>
-              )}
-              {phase.kind === "error" && phase.retryable && (
-                <Button
-                  type="button"
-                  size="lg"
-                  className="rounded-full px-8 gap-2"
-                  onClick={retry}
-                  disabled={retryWait > 0}
-                >
-                  <RotateCcw className="w-5 h-5" />
-                  {retryWait > 0
-                    ? t("voice.shopPublic.retryIn", "Try again in {{seconds}}s", {
-                        seconds: retryWait,
-                      })
-                    : t("voice.shopPublic.retry", "Try again")}
-                </Button>
-              )}
-              {inCall && (
-                <>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    className="w-14 h-14 rounded-full"
-                    onClick={() => void toggleMute()}
-                    aria-pressed={muted}
-                    aria-label={
-                      muted
-                        ? t("voice.shopPublic.unmute", "Unmute")
-                        : t("voice.shopPublic.mute", "Mute")
-                    }
-                  >
-                    {muted ? <MicOff className="w-6 h-6" /> : <Mic className="w-6 h-6" />}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    size="icon"
-                    className="w-14 h-14 rounded-full"
-                    onClick={hangUp}
-                    aria-label={t("voice.shopPublic.hangUp", "End call")}
-                  >
-                    <PhoneOff className="w-6 h-6" />
-                  </Button>
-                </>
-              )}
-            </div>
-          </>
+          </HostedCallOrb>
         )}
 
-        {/* Shop window: what the store sells - before, during (until the assistant shows cards) and after a call */}
         {advisor && showWindow && (
-          <div className="w-full space-y-3 pt-4 text-start" data-testid="shop-window">
-            <h2 className="text-sm font-semibold text-muted-foreground px-1">
-              {t("voice.shopPublic.windowTitle", "You might like")}
-            </h2>
-            {windowCategories.length >= 2 && (
-              <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-thin">
-                {[SHOWCASE_ALL, ...windowCategories].map((cat) => (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => setShowcaseCategory(cat)}
-                    aria-pressed={showcaseCategory === cat}
-                    className={cn(
-                      "shrink-0 text-xs px-3 py-1.5 rounded-full transition-colors font-medium border",
-                      showcaseCategory === cat
-                        ? "bg-primary text-primary-foreground border-primary shadow-sm"
-                        : "bg-card text-muted-foreground border-border hover:bg-muted",
-                    )}
-                  >
-                    {cat === SHOWCASE_ALL ? t("voice.shopPublic.allCategories", "All") : cat}
-                  </button>
-                ))}
-              </div>
-            )}
-            <div className="w-full flex gap-3 overflow-x-auto pb-2 pt-1 snap-x snap-mandatory scrollbar-thin">
-              {windowProducts.map((product) => (
-                <a
-                  key={product.url}
-                  href={product.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="min-w-[150px] max-w-[170px] w-full shrink-0 snap-start rounded-xl border border-border bg-card p-2.5 flex flex-col justify-between shadow-sm hover:shadow hover:border-primary/40 transition-all"
-                >
-                  <div className="w-full aspect-[4/3] rounded-lg bg-muted flex items-center justify-center overflow-hidden mb-2">
-                    {product.image_url ? (
-
-                      <img
-                        src={product.image_url}
-                        alt={product.title}
-                        className="w-full h-full object-cover"
-                        loading="lazy"
-                      />
-                    ) : (
-                      <ShoppingBag className="w-6 h-6 text-muted-foreground/50" />
-                    )}
-                  </div>
-                  <h3
-                    className="font-medium text-xs text-foreground line-clamp-2 leading-snug"
-                    dir="auto"
-                  >
-                    {product.title}
-                  </h3>
-                  {product.price_from && (
-                    <span
-                      className="pt-1.5 text-xs font-semibold text-primary font-mono tabular-nums"
-                      dir="ltr"
-                    >
-                      {product.price_from} {showcase?.currency}
-                    </span>
-                  )}
-                </a>
-              ))}
-            </div>
-            {store && (
-              <a
-                href={store.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground px-1"
-              >
-                <ExternalLink className="w-3 h-3" aria-hidden="true" />
-                {t("voice.shopPublic.visitStore", "Visit the store")} · <span dir="ltr">{store.host}</span>
-              </a>
-            )}
-          </div>
+          <HostedShopWindow
+            t={t}
+            showcase={showcase}
+            selectedCategory={showcaseCategory}
+            onSelectCategory={setShowcaseCategory}
+          />
         )}
 
         {!advisor && phase.kind === "error" && (
@@ -939,89 +493,13 @@ export function ShopAdvisorHostedView({ slug }: ShopAdvisorHostedViewProps) {
         )}
       </section>
 
-      {/* Product Detail Modal */}
-      <Dialog open={!!openCard} onOpenChange={(open) => !open && setOpenCard(null)}>
-        <DialogContent className="max-w-md p-5" dir={dir}>
-          {openCard && (
-            <div className="space-y-4">
-              <DialogHeader className="text-start">
-                <div className="flex items-start justify-between gap-2">
-                  <DialogTitle className="text-lg font-bold" dir="auto">
-                    {openCard.title}
-                  </DialogTitle>
-                </div>
-                {openCard.category && (
-                  <Badge variant="secondary" className="w-fit text-xs">
-                    {openCard.category}
-                  </Badge>
-                )}
-              </DialogHeader>
-
-              {openCard.image_url && openCard.image_url.startsWith("https://") && (
-                <div className="w-full aspect-video rounded-lg overflow-hidden bg-muted">
-                  <img
-                    src={openCard.image_url}
-                    alt={openCard.title}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-              )}
-
-              {openCard.description && (
-                <p className="text-sm text-muted-foreground leading-relaxed" dir="auto">
-                  {openCard.description}
-                </p>
-              )}
-
-              <div className="space-y-2">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  {t("voice.shopPublic.options", "Options & Prices")}
-                </h4>
-                <div className="space-y-1.5 max-h-48 overflow-y-auto pe-1">
-                  {openCard.options.map((opt) => (
-                    <div
-                      key={opt.id}
-                      className="flex items-center justify-between py-1.5 px-3 rounded-md bg-muted/50 text-xs"
-                    >
-                      <span className="font-medium text-foreground" dir="auto">
-                        {opt.name || openCard.title}
-                      </span>
-                      <span className="font-mono font-semibold tabular-nums text-primary" dir="ltr">
-                        {opt.price} {callCurrency}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="pt-2 flex items-center justify-end gap-2 border-t border-border">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setOpenCard(null)}
-                >
-                  <X className="w-4 h-4 me-1" />
-                  {t("voice.shopPublic.close", "Close")}
-                </Button>
-                {isSafeWebUrl(openCard.url) && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    className="gap-1.5"
-                    onClick={() => {
-                      window.open(openCard.url, "_blank", "noopener,noreferrer");
-                    }}
-                  >
-                    <ExternalLink className="w-4 h-4" />
-                    {t("voice.shopPublic.viewAtStore", "View at store")}
-                  </Button>
-                )}
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+      <HostedProductModal
+        t={t}
+        dir={dir}
+        openCard={openCard}
+        callCurrency={callCurrency}
+        onClose={() => setOpenCard(null)}
+      />
 
       <footer className="w-full max-w-lg mx-auto px-5 pb-6 text-center text-[11px] text-muted-foreground space-y-1">
         <p>{t("voice.shopPublic.micNote", "Uses your microphone during the call only.")}</p>
