@@ -399,9 +399,7 @@ export class PublicShopError extends Error {
 
 /** Same resolution rule as `API_BASE_URL`: the `/api` rewrite in the browser, the backend URL on the server. */
 function publicBase(): string {
-  return typeof window === "undefined"
-    ? (process.env.NEXT_PUBLIC_API_URL ?? "https://api.rgeeb.com")
-    : "/api";
+  return API_BASE_URL;
 }
 
 /**

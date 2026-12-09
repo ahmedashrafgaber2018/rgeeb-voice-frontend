@@ -17,7 +17,7 @@ export function StepSnippet({ snippetData, onCopied, isDone }: StepSnippetProps)
 
   const code =
     snippetData?.snippet ||
-    `<script src="https://voice.rqeeb.com/widget.js" data-key="pk_live_sample" async></script>`;
+    `<script src="https://voice-runtime.rgeeb.com/widget.js" data-key="pk_live_sample" async></script>`;
 
   return (
     <div className="space-y-6">

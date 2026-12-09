@@ -48,7 +48,7 @@ export const WidgetPreview = forwardRef<WidgetPreviewHandle, WidgetPreviewProps>
     const [isStartingCall, setIsStartingCall] = useState(false);
 
     const widgetUrl =
-      process.env.NEXT_PUBLIC_VOICE_WIDGET_URL || "https://voice.rqeeb.com/widget.js";
+      process.env.NEXT_PUBLIC_VOICE_WIDGET_URL || "https://voice-runtime.rgeeb.com/widget.js";
 
     let voiceOrigin = "";
     let previewUrl = "";

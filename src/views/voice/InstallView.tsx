@@ -72,7 +72,7 @@ export default function InstallView() {
   const scriptUrl =
     snippetData?.script_url ||
     process.env.NEXT_PUBLIC_VOICE_WIDGET_URL ||
-    "https://voice.rqeeb.com/widget.js";
+    "https://voice-runtime.rgeeb.com/widget.js";
 
   // Re-generate live customized snippet
   const customizedSnippet = useMemo(() => {

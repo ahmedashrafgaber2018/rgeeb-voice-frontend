@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rqeeb Voice Widget Preview</title>
+  <style>
+    :root {
+      --theme-color: #FE9920;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: #f8fafc;
+      color: #334155;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow-x: hidden;
+    }
+    /* Simulated Customer Header */
+    .mock-header {
+      background: #ffffff;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .mock-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .mock-logo {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, var(--theme-color), #ea580c);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 12px;
+    }
+    .mock-nav {
+      display: flex;
+      gap: 12px;
+      font-size: 11px;
+      color: #64748b;
+    }
+    /* Simulated Content */
+    .mock-body {
+      padding: 20px 16px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .mock-hero {
+      background: linear-gradient(135deg, #ffffff 0%, #f1f5f9 100%);
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 20px 16px;
+      text-align: center;
+    }
+    .mock-hero h3 {
+      font-size: 15px;
+      color: #0f172a;
+      margin-bottom: 6px;
+    }
+    .mock-hero p {
+      font-size: 12px;
+      color: #64748b;
+      line-height: 1.5;
+    }
+    .mock-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .mock-card {
+      background: white;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 12px;
+    }
+    .mock-card-bar {
+      height: 8px;
+      border-radius: 4px;
+      background: #e2e8f0;
+      margin-bottom: 6px;
+    }
+    .mock-card-bar.accent {
+      width: 40%;
+      background: var(--theme-color);
+      opacity: 0.6;
+    }
+    .mock-card-bar.full { width: 80%; }
+    .mock-card-bar.short { width: 50%; }
+
+    /* Live Voice Floating Widget */
+    .voice-widget-container {
+      position: fixed;
+      bottom: 16px;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .voice-widget-container.pos-bottom-left {
+      left: 16px;
+      right: auto;
+      align-items: flex-start;
+    }
+    .voice-widget-container.pos-bottom-right {
+      right: 16px;
+      left: auto;
+      align-items: flex-end;
+    }
+
+    /* Greeting Tooltip */
+    .voice-tooltip {
+      background: white;
+      color: #0f172a;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 11px;
+      max-width: 220px;
+      line-height: 1.4;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      animation: popIn 0.3s ease;
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.9) translateY(4px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .voice-tooltip-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #10b981;
+      flex-shrink: 0;
+    }
+
+    /* Launcher Button */
+    .voice-fab {
+      height: 52px;
+      padding: 0 18px;
+      border-radius: 9999px;
+      background: var(--theme-color);
+      color: white;
+      border: none;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      position: relative;
+      transition: transform 0.2s, box-shadow 0.2s, background-color 0.3s;
+    }
+    .voice-fab:hover {
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.2);
+    }
+    .voice-fab.active {
+      background: #ef4444 !important;
+      animation: pulseActive 1.8s infinite;
+    }
+    @keyframes pulseActive {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+      50% { box-shadow: 0 0 0 12px rgba(239, 68, 68, 0); }
+    }
+    .voice-waves {
+      display: none;
+      align-items: center;
+      gap: 2px;
+      height: 14px;
+    }
+    .voice-waves span {
+      display: block;
+      width: 2px;
+      height: 100%;
+      background: white;
+      border-radius: 1px;
+      animation: wave 1s infinite ease-in-out;
+    }
+    .voice-waves span:nth-child(2) { animation-delay: 0.2s; }
+    .voice-waves span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes wave {
+      0%, 100% { transform: scaleY(0.3); }
+      50% { transform: scaleY(1); }
+    }
+    .voice-fab.active .voice-waves {
+      display: flex;
+    }
+  </style>
+</head>
+<body>
+  <!-- Mock Website Header -->
+  <header class="mock-header">
+    <div class="mock-brand">
+      <div class="mock-logo">⚡</div>
+      <span>متجر المستقبل</span>
+    </div>
+    <nav class="mock-nav">
+      <span>الرئيسية</span>
+      <span>المنتجات</span>
+      <span>اتصل بنا</span>
+    </nav>
+  </header>
+
+  <!-- Mock Website Body -->
+  <main class="mock-body">
+    <div class="mock-hero">
+      <h3 id="hero-title">معاينة المتجر مع ودجت رقيب</h3>
+      <p id="hero-desc">هذا الإطار يحاكي موقعك الحقيقي بعد تضمين كود الودجت الذكي.</p>
+    </div>
+
+    <div class="mock-cards">
+      <div class="mock-card">
+        <div class="mock-card-bar accent"></div>
+        <div class="mock-card-bar full"></div>
+        <div class="mock-card-bar short"></div>
+      </div>
+      <div class="mock-card">
+        <div class="mock-card-bar accent"></div>
+        <div class="mock-card-bar full"></div>
+        <div class="mock-card-bar short"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Floating Voice Widget inside the simulated page -->
+  <div class="voice-widget-container pos-bottom-left" id="widget-container">
+    <div class="voice-tooltip" id="widget-tooltip">
+      <span class="voice-tooltip-dot"></span>
+      <span id="widget-greeting-text">أهلاً بك! كيف يمكنني مساعدتك؟</span>
+    </div>
+
+    <button class="voice-fab" id="widget-btn" type="button" aria-label="Voice Call">
+      <svg id="widget-icon-phone" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+      </svg>
+      <div class="voice-waves" id="widget-waves">
+        <span></span><span></span><span></span>
+      </div>
+      <span id="widget-title-text">تحدث مع رقيب</span>
+    </button>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
+  <script>
+    (function() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const host = urlParams.get("host") || "*";
+      let currentState = "idle";
+      let livekitRoom = null;
+      let activeAudioElements = [];
+
+      const container = document.getElementById("widget-container");
+      const btn = document.getElementById("widget-btn");
+      const titleText = document.getElementById("widget-title-text");
+      const greetingText = document.getElementById("widget-greeting-text");
+      const tooltip = document.getElementById("widget-tooltip");
+
+      function cleanupAudio() {
+        activeAudioElements.forEach(function(el) {
+          try {
+            el.pause();
+            el.remove();
+          } catch (e) {}
+        });
+        activeAudioElements = [];
+        if (livekitRoom) {
+          try {
+            livekitRoom.disconnect();
+          } catch (e) {}
+          livekitRoom = null;
+        }
+      }
+
+      async function startLiveKitCall(callData) {
+        if (!window.LivekitClient) {
+          console.warn("[Rqeeb Preview] LivekitClient SDK not available");
+          return;
+        }
+
+        // Avoid duplicate triggers that abort an in-flight connection
+        if (livekitRoom) {
+          const roomState = livekitRoom.state;
+          if (roomState === "connecting" || roomState === "connected") {
+            console.log("[Rqeeb Preview] Room already " + roomState + ", ignoring duplicate startCall.");
+            return;
+          }
+        }
+
+        try {
+          cleanupAudio();
+
+          const { Room, RoomEvent } = window.LivekitClient;
+          const currentRoom = new Room({
+            adaptiveStream: true,
+            dynacast: true,
+            audioCaptureDefaults: {
+              autoGainControl: true,
+              echoCancellation: true,
+              noiseSuppression: true,
+            },
+          });
+          livekitRoom = currentRoom;
+
+          // Handle incoming audio tracks from the voice agent
+          currentRoom.on(RoomEvent.TrackSubscribed, function(track, publication, participant) {
+            console.log("[Rqeeb Preview] TrackSubscribed:", track.kind, "participant:", participant ? participant.identity : "unknown");
+            if (track.kind === "audio") {
+              const audioElement = track.attach();
+              audioElement.setAttribute("autoplay", "true");
+              audioElement.volume = 1.0;
+              try {
+                audioElement.play().catch(function(playErr) {
+                  console.warn("[Rqeeb Preview] Audio autoplay waiting for gesture:", playErr);
+                });
+              } catch (e) {}
+              document.body.appendChild(audioElement);
+              activeAudioElements.push(audioElement);
+
+              // Attempt to unblock audio
+              if (typeof currentRoom.startAudio === "function") {
+                currentRoom.startAudio().catch(function() {});
+              }
+            }
+          });
+
+          currentRoom.on(RoomEvent.TrackUnsubscribed, function(track) {
+            track.detach();
+          });
+
+          currentRoom.on(RoomEvent.ActiveSpeakersChanged, function(speakers) {
+            const isAgentSpeaking = speakers.some(function(s) { return !s.isLocal; });
+            const isUserSpeaking = speakers.some(function(s) { return s.isLocal; });
+            if (isAgentSpeaking) {
+              window.parent.postMessage({ type: "rqeeb:state", state: "speaking" }, host);
+            } else if (isUserSpeaking) {
+              window.parent.postMessage({ type: "rqeeb:state", state: "listening" }, host);
+            }
+          });
+
+          currentRoom.on(RoomEvent.Disconnected, function(reason) {
+            console.log("[Rqeeb Preview] LiveKit room disconnected, reason:", reason);
+            cleanupAudio();
+            window.parent.postMessage({ type: "rqeeb:disconnected", reason: reason }, host);
+            window.parent.postMessage({ type: "rqeeb:state", state: "ended", reason: reason }, host);
+          });
+
+          const roomUrl = callData.url || callData.livekit_url || "wss://livekit.rqeeb.ai";
+          console.log("[Rqeeb Preview] Connecting to LiveKit:", roomUrl);
+          await currentRoom.connect(roomUrl, callData.token);
+          console.log("[Rqeeb Preview] Connected to LiveKit room successfully:", currentRoom.name || callData.room || "connected");
+
+          // Attach any remote tracks that are already subscribed upon join
+          try {
+            if (currentRoom.remoteParticipants) {
+              currentRoom.remoteParticipants.forEach(function(participant) {
+                if (participant.trackPublications) {
+                  participant.trackPublications.forEach(function(pub) {
+                    if (pub.track && pub.track.kind === "audio") {
+                      const audioElement = pub.track.attach();
+                      audioElement.setAttribute("autoplay", "true");
+                      audioElement.volume = 1.0;
+                      try {
+                        audioElement.play().catch(function() {});
+                      } catch (e) {}
+                      document.body.appendChild(audioElement);
+                      activeAudioElements.push(audioElement);
+                    }
+                  });
+                }
+              });
+            }
+          } catch (e) {}
+
+          try {
+            if (typeof currentRoom.startAudio === "function") {
+              await currentRoom.startAudio();
+            }
+          } catch (e) {}
+
+          // Standard LiveKit JS SDK method to enable microphone
+          try {
+            if (currentRoom.localParticipant && typeof currentRoom.localParticipant.setMicrophoneEnabled === "function") {
+              await currentRoom.localParticipant.setMicrophoneEnabled(true);
+            } else if (currentRoom.localParticipant && typeof currentRoom.localParticipant.enableMicrophone === "function") {
+              await currentRoom.localParticipant.enableMicrophone();
+            }
+          } catch (micErr) {
+            console.warn("[Rqeeb Preview] Microphone permission not granted:", micErr);
+            window.parent.postMessage({
+              type: "rqeeb:micWarning",
+              message: "تم الاتصال، ولكن لم يتم السماح بالمايكروفون. يرجى تفعيل المايكروفون من إعدادات المتصفح للتحدث مع المساعد.",
+            }, host);
+          }
+
+          window.parent.postMessage({ type: "rqeeb:state", state: "listening" }, host);
+        } catch (err) {
+          console.error("[Rqeeb Preview] LiveKit connection error:", err);
+          cleanupAudio();
+          window.parent.postMessage({
+            type: "rqeeb:error",
+            message: err.message || "Failed to establish voice call audio",
+          }, host);
+        }
+      }
+
+      function applyConfig(cfg) {
+        if (!cfg) return;
+        if (cfg.theme) {
+          document.documentElement.style.setProperty("--theme-color", cfg.theme);
+        }
+        if (cfg.position) {
+          container.className = "voice-widget-container " + (cfg.position === "bottom-right" ? "pos-bottom-right" : "pos-bottom-left");
+        }
+        if (cfg.title) {
+          titleText.textContent = cfg.title;
+        }
+        if (cfg.greeting) {
+          greetingText.textContent = cfg.greeting;
+          tooltip.style.display = "flex";
+        }
+        if (cfg.lang === "en") {
+          document.documentElement.dir = "ltr";
+          document.documentElement.lang = "en";
+          document.getElementById("hero-title").textContent = "Sample Store with Rqeeb Widget";
+          document.getElementById("hero-desc").textContent = "This frame simulates your live store with the intelligent voice widget.";
+        } else {
+          document.documentElement.dir = "rtl";
+          document.documentElement.lang = "ar";
+          document.getElementById("hero-title").textContent = "معاينة المتجر مع ودجت رقيب";
+          document.getElementById("hero-desc").textContent = "هذا الإطار يحاكي موقعك الحقيقي بعد تضمين كود الودجت الذكي.";
+        }
+      }
+
+      // Initialize from URL params
+      applyConfig({
+        theme: urlParams.get("theme") || "#FE9920",
+        position: urlParams.get("position") || "bottom-left",
+        title: urlParams.get("title") || "رقيب",
+        greeting: urlParams.get("greeting") || "أهلاً بك! كيف يمكنني مساعدتك؟",
+        lang: urlParams.get("lang") || "ar"
+      });
+
+      // Handle user clicking the widget button inside the iframe
+      btn.addEventListener("click", function() {
+        if (currentState === "idle" || currentState === "ended") {
+          currentState = "connecting";
+          btn.classList.add("active");
+          titleText.textContent = "جارٍ الاتصال...";
+          window.parent.postMessage({ type: "rqeeb:requestCall" }, host);
+        } else {
+          currentState = "ended";
+          cleanupAudio();
+          btn.classList.remove("active");
+          titleText.textContent = urlParams.get("title") || "رقيب";
+          window.parent.postMessage({ type: "rqeeb:endCall" }, host);
+        }
+      });
+
+      // Unblock Web Audio autoplay upon any user interaction inside the sandbox
+      window.addEventListener("click", function() {
+        if (livekitRoom && typeof livekitRoom.startAudio === "function") {
+          livekitRoom.startAudio().catch(function() {});
+        }
+      });
+
+      // Notify parent that sandbox is ready
+      window.parent.postMessage({ type: "rqeeb:ready" }, host);
+
+      // Listen for parent messages
+      window.addEventListener("message", function(event) {
+        if (host !== "*" && event.origin !== host) return;
+        const data = event.data;
+        if (!data || !data.type) return;
+
+        if (data.type === "rqeeb:config") {
+          applyConfig(data.config);
+        } else if (data.type === "rqeeb:state") {
+          currentState = data.state;
+          if (currentState === "connecting" || currentState === "listening" || currentState === "speaking") {
+            btn.classList.add("active");
+            titleText.textContent = currentState === "connecting" ? "جارٍ الاتصال..." : "مكالمة جارية";
+          } else {
+            btn.classList.remove("active");
+            titleText.textContent = urlParams.get("title") || "رقيب";
+          }
+        } else if (data.type === "rqeeb:startCall") {
+          startLiveKitCall(data);
+        } else if (data.type === "rqeeb:endCall") {
+          cleanupAudio();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
