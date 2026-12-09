@@ -280,23 +280,23 @@ export function LiveMonitorView() {
     selectedMeta?.state === "handoff" || Boolean(selectedMeta?.supervisorPresent);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
               {t("voice.live.title", "Live Call Monitor")}
             </h1>
             <Badge
               variant="outline"
               className={cn(
-                "text-xs gap-1.5",
+                "text-xs gap-1.5 shrink-0",
                 socketStatus === "connected"
                   ? "border-status-success/40 text-status-success bg-status-success/10"
                   : socketStatus === "reconnecting"
                     ? "border-status-warning/40 text-status-warning bg-status-warning/10"
-                    : "border-muted-foreground/30 text-muted-foreground",
+                    : "border-border bg-muted/40 text-muted-foreground",
               )}
               role="status"
               aria-live="polite"
@@ -321,7 +321,7 @@ export function LiveMonitorView() {
               </span>
             </Badge>
           </div>
-          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
+          <p className="text-xs sm:text-sm text-muted-foreground mt-1">
             {t(
               "voice.live.subtitle",
               "Monitor ongoing AI conversations, review transcripts, and take over seamlessly.",
@@ -329,7 +329,7 @@ export function LiveMonitorView() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0 self-start sm:self-auto">
           <Button
             variant="outline"
             size="sm"
@@ -368,76 +368,84 @@ export function LiveMonitorView() {
       )}
 
       {/* Main Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         {/* Active Calls List (5 cols) */}
-        <div className="lg:col-span-5 space-y-3">
-          <div className="flex items-center justify-between px-1">
+        <Card className="lg:col-span-5 flex flex-col overflow-hidden border-border/80 bg-card shadow-xs">
+          <div className="flex items-center justify-between gap-2 border-b border-border/60 bg-muted/25 px-4 py-3">
             <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               {t("voice.live.activeCalls", {
                 count: activeCalls.length,
                 defaultValue: `Active Calls (${activeCalls.length})`,
               })}
             </span>
+            <Badge
+              variant="secondary"
+              className="tabular-nums text-[11px] font-semibold px-2 py-0"
+            >
+              {activeCalls.length}
+            </Badge>
           </div>
 
-          {activeCalls.length === 0 ? (
-            <Card className="p-8 text-center border-dashed border-border/80 dark:border-border/60 dark:bg-card/40 flex flex-col items-center justify-center min-h-[300px]">
-              <div className="w-12 h-12 rounded-full bg-primary/10 dark:bg-primary/20 text-primary flex items-center justify-center mb-3">
-                <Radio className="w-6 h-6 animate-pulse" />
+          <div className="flex-1 flex flex-col p-4">
+            {activeCalls.length === 0 ? (
+              <div className="flex-1 flex flex-col items-center justify-center text-center rounded-xl border border-dashed border-border/80 bg-muted/15 px-6 py-10 min-h-[240px] lg:min-h-[340px]">
+                <div className="w-12 h-12 rounded-full bg-primary/10 dark:bg-primary/20 text-primary flex items-center justify-center mb-3.5">
+                  <Radio className="w-6 h-6 animate-pulse" />
+                </div>
+                <h3 className="font-semibold text-foreground text-sm">
+                  {t("voice.live.none", "No Active Calls Right Now")}
+                </h3>
+                <p className="text-xs text-muted-foreground max-w-xs mt-1.5 leading-relaxed">
+                  {t(
+                    "voice.live.noneHint",
+                    "Calls initiated from your website widget or telephone lines will appear here in real time.",
+                  )}
+                </p>
               </div>
-              <h3 className="font-semibold text-foreground text-sm">
-                {t("voice.live.none", "No Active Calls Right Now")}
-              </h3>
-              <p className="text-xs text-muted-foreground max-w-xs mt-1">
-                {t(
-                  "voice.live.noneHint",
-                  "Calls initiated from your website widget or telephone lines will appear here in real time.",
-                )}
-              </p>
-            </Card>
-          ) : (
-            <div className="space-y-2.5">
-              {activeCalls.map((call) => (
-                <LiveCallCard
-                  key={call.call_id}
-                  call={call}
-                  isSelected={call.call_id === selectedCallId}
-                  agentState={agentStates[call.call_id]}
-                  waitingForHuman={callMeta[call.call_id]?.state === "handoff_requested"}
-                  supervisorPresent={
-                    callMeta[call.call_id]?.state === "handoff" ||
-                    Boolean(callMeta[call.call_id]?.supervisorPresent)
-                  }
-                  onSelect={() => setSelectedCallId(call.call_id)}
-                  onListen={() => setSelectedCallId(call.call_id)}
-                  onTakeover={() => setSelectedCallId(call.call_id)}
-                />
-              ))}
-            </div>
-          )}
-        </div>
+            ) : (
+              <div className="space-y-2.5 max-h-[560px] overflow-y-auto pe-0.5">
+                {activeCalls.map((call) => (
+                  <LiveCallCard
+                    key={call.call_id}
+                    call={call}
+                    isSelected={call.call_id === selectedCallId}
+                    agentState={agentStates[call.call_id]}
+                    waitingForHuman={callMeta[call.call_id]?.state === "handoff_requested"}
+                    supervisorPresent={
+                      callMeta[call.call_id]?.state === "handoff" ||
+                      Boolean(callMeta[call.call_id]?.supervisorPresent)
+                    }
+                    onSelect={() => setSelectedCallId(call.call_id)}
+                    onListen={() => setSelectedCallId(call.call_id)}
+                    onTakeover={() => setSelectedCallId(call.call_id)}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        </Card>
 
         {/* Live Audio & Transcript (7 cols) */}
-        <div className="lg:col-span-7 space-y-4">
+        <Card className="lg:col-span-7 flex flex-col overflow-hidden border-border/80 bg-card shadow-xs">
           {selectedCallId && selectedCall ? (
-            <Card className="p-5 border-border/80 dark:border-border/60 dark:bg-card/60 shadow-sm space-y-5">
+            <div className="flex-1 flex flex-col p-4 sm:p-5 space-y-5">
               {/* Call Info Header */}
-              <div className="flex items-center justify-between border-b border-border/60 dark:border-border/40 pb-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-full bg-primary/10 text-primary flex items-center justify-center">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-border/60 dark:border-border/40 pb-3.5">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 shrink-0 rounded-full bg-primary/10 text-primary flex items-center justify-center">
                     <PhoneCall className="w-4 h-4" />
                   </div>
-                  <div>
-                    <h2 className="text-sm font-semibold text-foreground">
+                  <div className="min-w-0">
+                    <h2 className="text-sm font-semibold text-foreground truncate">
                       {selectedCall.agent_name ||
                         t("voice.agents.defaultTitle", "Customer Assistant")}
                     </h2>
-                    <p className="text-xs text-muted-foreground font-mono">
+                    <p className="text-xs text-muted-foreground font-mono truncate" dir="ltr">
                       {selectedCall.call_id}
                     </p>
                   </div>
                 </div>
-                <div className="flex flex-wrap items-center justify-end gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5 sm:justify-end">
                   {waitingForHuman && (
                     <Badge
                       variant="outline"
@@ -493,29 +501,40 @@ export function LiveMonitorView() {
               />
 
               {/* Streaming Transcript */}
-              <div className="space-y-2">
+              <div className="space-y-2 flex-1 flex flex-col">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                     {t("voice.live.realtimeTranscript", "Real-Time Transcript")}
                   </span>
                 </div>
-                <div className="rounded-xl border border-border/70 dark:border-border/60 bg-muted/20 dark:bg-muted/10">
+                <div className="flex-1 rounded-xl border border-border/70 dark:border-border/60 bg-muted/20 dark:bg-muted/10">
                   <LiveTranscript turns={currentTranscript} />
                 </div>
               </div>
-            </Card>
+            </div>
           ) : (
-            <Card className="p-12 text-center border-dashed border-border/80 dark:border-border/60 dark:bg-card/40 flex flex-col items-center justify-center min-h-[380px] text-muted-foreground">
-              <Activity className="w-10 h-10 opacity-30 mb-2" />
-              <p className="text-sm">
-                {t(
-                  "voice.live.selectCallHint",
-                  "Select an active call to monitor audio and live transcript.",
-                )}
-              </p>
-            </Card>
+            <>
+              <div className="flex items-center justify-between gap-2 border-b border-border/60 bg-muted/25 px-4 py-3">
+                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  {t("voice.live.realtimeTranscript", "Real-Time Transcript")}
+                </span>
+              </div>
+              <div className="flex-1 flex flex-col p-4">
+                <div className="flex-1 flex flex-col items-center justify-center text-center rounded-xl border border-dashed border-border/80 bg-muted/15 px-6 py-10 min-h-[240px] lg:min-h-[340px] text-muted-foreground">
+                  <div className="w-12 h-12 rounded-full bg-muted text-muted-foreground/70 flex items-center justify-center mb-3.5">
+                    <Activity className="w-6 h-6" />
+                  </div>
+                  <p className="text-sm font-medium text-foreground/80 max-w-sm">
+                    {t(
+                      "voice.live.selectCallHint",
+                      "Select an active call to monitor audio and live transcript.",
+                    )}
+                  </p>
+                </div>
+              </div>
+            </>
           )}
-        </div>
+        </Card>
       </div>
     </div>
   );
